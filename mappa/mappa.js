@@ -150,8 +150,11 @@ const Mappa = (() => {
   const FATT = [0.95, 1.0, 1.05, 1.15, 1.1], VEL = 1.25;
   async function caricaGrafo() {
     if (G) return G;
-    const r = await (await caches.open(CACHE)).match(url(CFG.file[1])); if (!r) throw new Error("Dati del percorso non presenti: scarica la mappa.");
-    const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), dv = new DataView(buf);
+    /* rete pedonale: prima quella scaricata con la mappa; altrimenti la copia della zona centrale che accompagna il percorso in volo */
+    let r = await (await caches.open(CACHE)).match(url(CFG.file[1]));
+    if (!r) { r = await fetch("volo/pedonale.bin.gz"); if (!r.ok) throw new Error("Dati del percorso non presenti: scarica la mappa."); }
+    const gz = await r.arrayBuffer(), mg = new Uint8Array(gz, 0, 2);
+    const buf = (mg[0] === 0x1f && mg[1] === 0x8b) ? await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : gz, dv = new DataView(buf);
     if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== "LPG1") throw new Error("Dati del percorso non validi.");
     const [n, m, np, nn, nb] = [4, 8, 12, 16, 20].map(o => dv.getUint32(o, true)); let o = 24;
     const prendi = (T, c) => { const b = T.BYTES_PER_ELEMENT * c, x = new T(buf.slice(o, o + b)); o += b; return x; };
@@ -370,5 +373,7 @@ const Mappa = (() => {
     m_mostra(v) { scelto = +v; render(); monta(); if (map) disegnaRotta(piani[scelto]); }
   });
   Object.assign(moduli, { m_percorso() { calcola(); } });
-  return { vista, monta, avvio, pronta: () => st.fase === "pronta", stato: () => st.fase };
+  /* percorso a piedi tra due punti [lat, lon], usato anche dal percorso in volo */
+  const rottaPiedi = (p1, p2) => rotta(p1, p2, { vel: VEL, passeggino: false });
+  return { vista, monta, avvio, rottaPiedi, pronta: () => st.fase === "pronta", stato: () => st.fase };
 })();

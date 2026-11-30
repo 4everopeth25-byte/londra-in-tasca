@@ -384,6 +384,8 @@ function vistaViaggio() {
 }
 const TAGV = { instagrammabile: "Instagrammabile", curioso: "Curioso", locale: "Da local", bimbi: "Con bambini", gratis: "Gratis" };
 /* luoghi interessanti vicino a una tappa (campo `vicino` in dati.js): sotto-tappe facoltative, non entrano nel percorso */
+/* tappe del giorno adatte al percorso in volo: luoghi con coordinate, senza spostamenti, rientri, treni e voli */
+const voloTappe = d => d.tappe.filter(t => t.ll && !t.casa && !t.mezzo && !t.scelta && !/^(treno|volo|check|arrivo|poi |a casa|ritiro|deposito|taxi|metro)/i.test(t.nome) && t.ll[0] > 51.47 && t.ll[0] < 51.56 && t.ll[1] > -0.24 && t.ll[1] < -0.05);
 function vicinoHtml(t) {
   if (!t.vicino || !t.vicino.length) return "";
   const li = t.vicino.map(x => `<li><div class="vn">${esc(x.n)}</div><div class="riga pc">${(x.t || []).map(k => `<span class="pill">${esc(TAGV[k] || k)}</span>`).join("")}<span class="mut">${esc(x.m || "")}</span></div><div class="desc">${esc(x.d || "")}</div><div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl([x.q], "walking")}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.n)}, si apre in una nuova scheda</span></a></div></li>`).join("");
@@ -411,6 +413,7 @@ function vistaItinerario(chips) {
     <div class="guida" aria-hidden="true"><span id="g-a">${esc(eti(pri))}</span><span id="g-b">${esc(eti(ult))}</span></div>${chips}${avviso()}
     <div class="rail" role="group" aria-label="Giorni del viaggio">${rail}</div>
     <div id="adesso" hidden></div>
+    ${voloTappe(d).length >= 2 ? `<div class="scheda volo-inv"><div class="nome">Il percorso in volo</div><div class="desc">Guarda dall'alto le ${voloTappe(d).length} tappe di oggi, in 3D, una dopo l'altra. Cambia da solo se cambia l'itinerario, anche con le idee approvate. Funziona senza rete.</div><div class="riga"><button class="btn pri" data-az="volo" data-v="${g}">${ic("compass", 18)}Guarda il percorso</button></div></div>` : ""}
     ${cartaMeteo(d)}
     ${(d.tutte || []).some(t => t.idea) ? `<p class="legenda-idee"><span class="punto-idea" aria-hidden="true"></span>Le schede verdi sono idee approvate dal gruppo, messe qui da sole nel giorno e nell'ora più adatti.</p>` : ""}
     <ol class="tl">${tappe}</ol>
@@ -849,6 +852,7 @@ const azioni = {
   me(v) { S.me = v; salva(); msg = ""; render(); },
   reset() { if (confirm("Cancellare spese, note e dati riservati da questo telefono?")) { S = vuoto(); salva(); msg = ""; render(); } },
   vetro(v) { S.vetro = v === "on"; salva(); applicaVetro(); render(); },
+  async volo(v) { if (!/^\d$/.test(v)) return; try { if (typeof Volo === "undefined") await new Promise((ok, no) => { const x = document.createElement("script"); x.src = "volo/volo.js"; x.onload = ok; x.onerror = no; document.head.append(x); }); await Volo.apri(+v); } catch { toast("Il percorso in volo non si carica: riprova con la rete."); } },
   mov(v) { if (!["auto", "on", "off"].includes(v)) return; S.mov = v; salva(); applicaMov(); render(); },
   valP(v) { S.valP = v; salva(); render(); },
   profilo(v) { if (S.valP) { if (v) S.profili[S.valP] = v; else delete S.profili[S.valP]; salva(); render(); } },
