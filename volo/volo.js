@@ -158,7 +158,7 @@ const Volo = (() => {
   /* ---------- disegno di un fotogramma ---------- */
   function disegna() {
     if (!map || !dlg) return; const tt = clamp(t, 0, TL.total), g = seg(tt), c = camera(tt);
-    map.jumpTo({ ...c, padding: { top: Math.round(innerHeight * (g.k === "fine" || g.k === "intro" ? .12 : .36)), bottom: Math.round(innerHeight * .14), left: 0, right: 0 } });
+    map.jumpTo({ ...c, padding: { top: Math.round(innerHeight * (g.k === "fine" || g.k === "intro" ? .32 : .36)), bottom: Math.round(innerHeight * (g.k === "fine" || g.k === "intro" ? .22 : .14)), left: 0, right: 0 } });
     const s = g.k === "volo" ? lerp(g.s0, g.s1, ease(clamp((tt - g.a) / (g.b - g.a), 0, 1))) : g.k === "sosta" ? g.s : g.k === "fine" ? tot : 0;
     $("#v-km").textContent = km1(s) + " km"; $("#v-riemp").style.width = (tot ? s / tot * 100 : 0) + "%";
     const idx = g.k === "intro" ? 0 : g.k === "fine" ? D.stops.length - 1 : g.i; $("#v-tappa").textContent = g.k === "intro" ? `${D.stops.length} tappe` : g.k === "fine" ? "arrivo" : `${g.k === "volo" ? "verso la " : ""}tappa ${idx + 1} di ${D.stops.length}`;
@@ -210,7 +210,7 @@ const Volo = (() => {
     const xs = D.route.map(p => p[0]), ys = D.route.map(p => p[1]);
     map = new maplibregl.Map({ container: "v-mappa", style: stile(), center: pos(0), zoom: 14, pitch: 45, interactive: false, attributionControl: false, fadeDuration: 0, maxPitch: 80, renderWorldCopies: false, antialias: true });
     await new Promise((ok, no) => { map.once("load", ok); map.once("error", e => { if (!map.loaded()) no(e.error || e); }); });
-    const cf = map.cameraForBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 110, bottom: 190, left: 28, right: 28 }, bearing: brgAt(tot * .5), pitch: 48 });
+    const cf = map.cameraForBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: Math.round(innerHeight * .32), bottom: Math.round(innerHeight * .22), left: 28, right: 28 }, bearing: brgAt(tot * .5), pitch: 48 });
     over = { center: [cf.center.lng ?? cf.center[0], cf.center.lat ?? cf.center[1]], zoom: cf.zoom - .15, pitch: 48, bearing: brgAt(tot * .5) };
     marc = D.stops.map((s, i) => { const el = document.createElement("div"); el.className = "v-pin" + (s.idea ? " idea" : ""); el.innerHTML = `<span>${i + 1}</span>`; return new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -3] }).setLngLat(s.ll).addTo(map); });
   }
