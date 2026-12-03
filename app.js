@@ -194,9 +194,12 @@ function collocaIdee(lista) {
     if (giaPresente(idea)) continue;
     const aperto = /video|foto|instagram|reel|passegg|street|panoram/.test(norm(idea.titolo + " " + (idea.descrizione || ""))), lu = luogoNoto(idea.titolo + " " + (idea.descrizione || "")), cat = DURATA[idea.categoria] ? idea.categoria : "altro", scarti = [];
     const ct = tag(idea.note_org, "ll").split(",").map(Number), ll = ct.length === 2 && ct.every(Number.isFinite) ? ct : (lu ? lu.ll : null), minori = tag(idea.note_org, "m");
-    const possibili = TRIP.giorni.map((d, gi) => { const c = chiusura(idea, lu, cat, d.iso); if (c) { scarti.push(`giorno ${gi + 1}: ${c.m}`); return null; } return gi; }).filter(x => x !== null);
+    const escl = Object.entries(TRIP.ideeEscluse || {}).filter(([k]) => norm(idea.titolo).includes(k)).map(([, v]) => v);
+    if (escl.includes("tutti")) continue;
+    const esclusi = escl.flat();
+    const possibili = TRIP.giorni.map((d, gi) => { if (esclusi.includes(gi)) { scarti.push(`giorno ${gi + 1}: tolta dall'itinerario su scelta tua`); return null; } const c = chiusura(idea, lu, cat, d.iso); if (c) { scarti.push(`giorno ${gi + 1}: ${c.m}`); return null; } return gi; }).filter(x => x !== null);
     const richiesto = idea.giorno >= 1 && idea.giorno <= n ? idea.giorno - 1 : -1, usaRichiesto = richiesto >= 0 && possibili.includes(richiesto);
-    const cand = usaRichiesto ? [richiesto] : (possibili.length ? possibili : TRIP.giorni.map((_, i) => i));
+    const cand = usaRichiesto ? [richiesto] : (possibili.length ? possibili : TRIP.giorni.map((_, i) => i).filter(i => !esclusi.includes(i)));
     let best = null;
     for (const gi of cand) {
       const d = TRIP.giorni[gi], tp = d.base.filter(t => orario(t.ora) != null && !t.casa && !t.mezzo), fissi = tp.map(t => orario(t.ora)).concat(out[gi].filter(t => t.cat !== cat && !(cat === "locali" && t.cat === "ristoranti")).map(t => orario(t.ora)));

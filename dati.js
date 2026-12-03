@@ -7,6 +7,8 @@ const TRIP = {
   organizzatore: "Francesco",
   /* mappa offline: dati scaricati una volta sola dal telefono (nomi con la data della versione); area coperta O,S,E,N; area in cui l'app considera di «essere a Londra» */
   mappa: { url: "https://4everopeth25-byte.github.io/londra-in-tasca-dati/", file: [{ nome: "londra-20261121.pmtiles", byte: 34735695 }, { nome: "pedonale-20261123.bin.gz", byte: 3855055 }], bbox: [-0.25, 51.46, 0.02, 51.57], londra: [-0.6, 51.2, 0.4, 51.75] },
+  /* idee approvate da NON mettere nell'itinerario: scelta dell'utente, restano approvate nel database. Parte del titolo, senza accenti e minuscolo. Valore: "tutti" (mai) oppure elenco di indici dei giorni (0 = 23/12). */
+  ideeEscluse: { "absurd city": "tutti" },
   sintesiVoli: "Andata mer 23/12 alle 19:10 a Stansted, ritorno dom 27/12 alle 20:55 da Luton",
   gruppoDefault: ["Francesco", "Sara", "Rosa", "Giuliano"],
   alloggio: { testo: "77 Caledonian Road, Islington, Londra, N1 9BT, Regno Unito", q: "77 Caledonian Road, Islington, London N1 9BT, UK", ll: [51.53312, -0.11943] },
