@@ -173,10 +173,14 @@ const DURATA = { attrazioni: 90, musei: 120, esperienze: 120, ristoranti: 75, lo
 const PREF = { attrazioni: 840, musei: 660, esperienze: 900, ristoranti: 780, locali: 1260, shopping: 930, parchi: 630, altro: 960 };
 const kmTra = (a, b) => { const p = Math.PI / 180, x = (b[1] - a[1]) * p * Math.cos((a[0] + b[0]) / 2 * p), y = (b[0] - a[0]) * p; return 6371 * Math.hypot(x, y); };
 const CHIUSI_24_26 = ["2026-12-24", "2026-12-25", "2026-12-26"];
+/* locali che per il 2026 risultano aperti il giorno di Natale (Londonist, 30/11/2026), da riconfermare */
+const APERTI_25 = /golden phoenix|bubblewrap|greedy sheep|noodle (&|and) beer|orient london|duck (&|and) waffle|guinea grill|berners/;
 function chiusura(idea, lu, cat, iso) {
   const n = norm(idea.titolo + " " + idea.descrizione);
   if (CHIUSI_24_26.includes(iso) && (/tower of london|torre di londra|natural history|storia naturale/.test(n))) return { m: "chiuso dal 24 al 26 dicembre", ok: true };
   if (CHIUSI_24_26.includes(iso) && (cat === "musei" || (lu && lu.c === "musei"))) return { m: "i musei di solito sono chiusi dal 24 al 26 dicembre (da verificare)", ok: false };
+  if (iso === "2026-12-25" && ["ristoranti", "locali"].includes(cat) && !APERTI_25.test(n)) return { m: "il 25 dicembre ristoranti e locali sono quasi tutti chiusi: aperti solo pochi, come quelli di Chinatown (da verificare)", ok: false };
+  if (iso === "2026-12-25" && /mercat|market/.test(n)) return { m: "il 25 dicembre i mercati sono chiusi", ok: false };
   if (iso === "2026-12-25" && ["shopping", "attrazioni", "esperienze"].includes(cat) && !/video|foto|instagram|reel|passegg|street|panoram/.test(n)) return { m: "il 25 dicembre quasi tutto è chiuso (da verificare)", ok: false };
   return null;
 }
@@ -201,7 +205,7 @@ function collocaIdee(lista) {
       if (gi === 0) sc += 300;
       if (d.iso === "2026-12-25" && !["parchi", "ristoranti"].includes(cat) && !aperto) sc += 60; else if (d.iso === "2026-12-25") sc += aperto ? -50 : 25;
       let vicina = null;
-      if (ll) { for (const t of d.base) if (t.ll) { const k = kmTra(ll, t.ll); if (!vicina || k < vicina[0]) vicina = [k, t]; } if (vicina) sc += 8 * Math.min(vicina[0], 6); }
+      if (ll) { for (const t of d.base) if (t.ll) { const k = kmTra(ll, t.ll); if (!vicina || k < vicina[0]) vicina = [k, t]; } if (vicina) sc += (cat === "ristoranti" || cat === "locali" ? 30 : 8) * Math.min(vicina[0], 6); }
       const urto = o => fissi.some(x => Math.abs(x - o) < 45);
       if (urto(ora)) { const v = fissi.filter(x => Math.abs(x - ora) < 45).sort((a, b) => b - a)[0]; if (!urto(v + 90) && v + 90 <= FINE[gi]) ora = v + 90; }
       const incastro = urto(ora) || ora > FINE[gi]; if (incastro) sc += gi === n - 1 ? 150 : 40;
