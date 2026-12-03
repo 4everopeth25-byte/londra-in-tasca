@@ -199,27 +199,32 @@ function collocaIdee(lista) {
     const cand = usaRichiesto ? [richiesto] : (possibili.length ? possibili : TRIP.giorni.map((_, i) => i));
     let best = null;
     for (const gi of cand) {
-      const d = TRIP.giorni[gi], tp = d.base.filter(t => orario(t.ora) != null), fissi = tp.map(t => orario(t.ora)).concat(out[gi].map(t => orario(t.ora)));
+      const d = TRIP.giorni[gi], tp = d.base.filter(t => orario(t.ora) != null && !t.casa && !t.mezzo), fissi = tp.map(t => orario(t.ora)).concat(out[gi].filter(t => t.cat !== cat && !(cat === "locali" && t.cat === "ristoranti")).map(t => orario(t.ora)));
       let sc = tp.length * 6 + out[gi].length * 10, ora = PREF[cat];
       if (cat === "locali") { ora = minori === "no" ? 21 * 60 + 30 : /^\d+$/.test(minori) ? Math.min(+minori, 20) * 60 - 30 : 18 * 60 + 30; if (d.iso === "2026-12-24" || gi === n - 1) sc += 200; }
       if (gi === 0) sc += 300;
       if (d.iso === "2026-12-25" && !["parchi", "ristoranti"].includes(cat) && !aperto) sc += 60; else if (d.iso === "2026-12-25") sc += aperto ? -50 : 25;
       let vicina = null;
       if (ll) { for (const t of d.base) if (t.ll) { const k = kmTra(ll, t.ll); if (!vicina || k < vicina[0]) vicina = [k, t]; } if (vicina) sc += (cat === "ristoranti" || cat === "locali" ? 30 : 8) * Math.min(vicina[0], 6); }
+      /* un ristorante si affianca al pranzo o alla cena già previsti nel giorno (se sono a meno di 4 km), invece di cercare un'ora libera */
+      let sost = null;
+      if (cat === "ristoranti" && ll) { let bp = null; for (const t of d.base) if (t.ll && orario(t.ora) != null && /^(pranzo|cena)\b/i.test(t.nome)) { const k = kmTra(ll, t.ll); if (k <= 4 && (!bp || k < bp[0])) bp = [k, t]; } if (bp) { ora = orario(bp[1].ora) + 15; sost = bp[1].nome; } }
       const urto = o => fissi.some(x => Math.abs(x - o) < 45);
       if (urto(ora)) { const v = fissi.filter(x => Math.abs(x - ora) < 45).sort((a, b) => b - a)[0]; if (!urto(v + 90) && v + 90 <= FINE[gi]) ora = v + 90; }
       const incastro = urto(ora) || ora > FINE[gi]; if (incastro) sc += gi === n - 1 ? 150 : 40;
-      if (!best || sc < best.sc) best = { gi, sc, ora, vicina, carico: tp.length, incastro };
+      if (cat === "shopping" && d.iso === "2026-12-24" && ora > 15 * 60 + 30) sc += 500;   /* la vigilia i negozi chiudono verso le 17 */
+      if (!best || sc < best.sc) best = { gi, sc, ora, vicina, carico: tp.length, incastro, sost };
     }
     const motivi = [];
     if (usaRichiesto) motivi.push("è il giorno indicato da chi ha proposto l'idea");
     else { if (richiesto >= 0) motivi.push(`il giorno ${richiesto + 1} indicato non va bene (${(scarti.find(x => x.startsWith("giorno " + (richiesto + 1))) || "giorno non adatto").replace(/^giorno \d: /, "")})`); if (best.vicina && best.vicina[0] < 2) motivi.push(`è vicino a «${best.vicina[1].nome}» (circa ${best.vicina[0].toFixed(1).replace(".", ",")} km)`); if (best.carico <= 6) motivi.push("ha poche tappe"); }
+    if (best.sost) motivi.push(`si affianca a «${best.sost}»: è un'alternativa per quel pasto`);
     motivi.push(cat === "locali" ? (minori === "no" ? "è un locale solo per adulti: serve che qualcuno resti con Ludovica, quindi è messo a tarda sera" : "è un locale da fare prima di cena") : `l'ora indicativa è quella tipica per ${ORA_PER[cat]}`);
     const nota = best.incastro ? " Il giorno è già pieno: incastrala dove trovi tempo o togli un'altra tappa." : "";
-    out[best.gi].push({ ora: `~${hhmm(Math.min(best.ora, FINE[best.gi]))}`, nome: idea.titolo, desc: [idea.descrizione, `Idea approvata${idea.autore ? ` (proposta da ${idea.autore})` : ""}. Messa al giorno ${best.gi + 1} perché ${motivi.join(", ")}.${nota}`].filter(Boolean).join(" "), q: idea.titolo, ll: ll || undefined, idea: true, k: "i-" + idea.id, durata: DURATA[cat], cat });
+    out[best.gi].push({ ora: `~${hhmm(Math.min(best.ora, FINE[best.gi]))}`, nome: idea.titolo, desc: [idea.descrizione, `Idea approvata${idea.autore ? ` (proposta da ${idea.autore})` : ""}. Messa al giorno ${best.gi + 1} perché ${motivi.join(", ")}.${nota}`].filter(Boolean).join(" "), q: idea.titolo, ll: ll || undefined, idea: true, k: "i-" + idea.id, durata: DURATA[cat], cat, m: minori });
   }
   /* più idee della stessa categoria nello stesso giorno: stesso orario, scelta dal telefono (depennamento) */
-  out.forEach((arr, gi) => { const per = {}; arr.forEach(t => { (per[t.cat] = per[t.cat] || []).push(t); }); for (const [c, v] of Object.entries(per)) if (v.length > 1) { const ora = v.map(t => t.ora).sort()[0]; v.forEach(t => { t.ora = ora; t.alt = `${gi}-${c}`; }); } });
+  out.forEach((arr, gi) => { const per = {}; arr.forEach(t => { (per[t.cat] = per[t.cat] || []).push(t); }); for (const [c, v] of Object.entries(per)) if (v.length > 1) { const adatte = v.filter(t => t.m !== "no"), ora = (adatte.length ? adatte : v).map(t => t.ora).sort().reverse()[0]; v.forEach(t => { t.ora = ora; t.alt = `${gi}-${c}`; }); } });
   return out;
 }
 const CATSCELTA = { ristoranti: "dove mangiare", locali: "quale locale", esperienze: "quale esperienza", attrazioni: "quale attrazione", musei: "quale museo", shopping: "dove fare shopping", parchi: "quale parco", altro: "quale idea" };
