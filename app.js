@@ -497,7 +497,7 @@ function vistaPrenot() {
       <div class="riga"><button class="btn" data-az="mostra" data-v="idalia">Mostra al tassista</button><a class="map" target="_blank" rel="noopener" href="${mapsUrl(["Idalia, Pillar Hall, 5 Olympia Way, London W14 0EY"], "transit")}">${ic("pin", 18)}Mappa<span class="vh">, si apre in una nuova scheda</span></a></div></div>
     <div class="scheda"><div class="nome">27 dicembre: tre prenotazioni</div>
       <div class="desc"><b>10:15 National Gallery</b>, Trafalgar Square. Ingresso gratuito con slot orario. Arrivare verso le 10:00.</div>
-      <div class="desc"><b>12:00 Sunday roast</b>, The Old Queen's Head, 44 Essex Road, N1 8LN. Tavolo per 5 su OpenTable, tolleranza di 15 minuti, tavolo tenuto 2 ore e mezza. Per cambiare: 020 7354 9993.</div>
+      <div class="desc"><b>13:00 Sunday roast</b>, The Old Queen's Head, 44 Essex Road, N1 8LN. Tavolo per 5 su OpenTable, tolleranza di 15 minuti, tavolo tenuto 2 ore e mezza. Per cambiare: 020 7354 9993.</div>
       <div class="desc"><b>15:00 Natural History Museum</b>, Cromwell Road. Ingresso gratuito con slot orario. Uscire entro le 16:30 per il treno.</div>
       <div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl(["The Old Queen's Head, 44 Essex Road, London N1 8LN"], "transit")}">${ic("pin", 18)}Mappa del roast<span class="vh">, si apre in una nuova scheda</span></a></div></div>
     <div class="scheda"><div class="nome">Alloggio</div><div class="desc">${esc(TRIP.alloggio.testo)}</div>
