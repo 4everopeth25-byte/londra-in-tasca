@@ -8,9 +8,272 @@ const TRIP = {
   /* mappa offline: dati scaricati una volta sola dal telefono (nomi con la data della versione); area coperta O,S,E,N; area in cui l'app considera di «essere a Londra» */
   mappa: { url: "https://4everopeth25-byte.github.io/londra-in-tasca-dati/", file: [{ nome: "londra-20261121.pmtiles", byte: 34735695 }, { nome: "pedonale-20261123.bin.gz", byte: 3855055 }], bbox: [-0.25, 51.46, 0.02, 51.57], londra: [-0.6, 51.2, 0.4, 51.75] },
   /* idee approvate da NON mettere nell'itinerario: scelta dell'utente, restano approvate nel database. Parte del titolo, senza accenti e minuscolo. Valore: "tutti" (mai) oppure elenco di indici dei giorni (0 = 23/12). */
-  ideeEscluse: { "absurd city": "tutti", "video instagrammabile": "tutti" },
+  ideeEscluse: { "absurd city": "tutti", "video instagrammabile": "tutti", "avora": "tutti" },
   sintesiVoli: "Andata mer 23/12 alle 19:10 a Stansted, ritorno dom 27/12 alle 20:55 da Luton",
   gruppoDefault: ["Francesco", "Sara", "Rosa", "Giuliano"],
+  /* treni per gli aeroporti: orari presi da National Rail il 06/12/2026, per la scheda Viaggio, Spostamenti */
+  spostamenti: {
+    "fonte": "National Rail, pianificatore ufficiale, consultato il 06/12/2026 per le date del viaggio. Gli operatori possono cambiare l'orario: riguardare tutto nei giorni prima della partenza.",
+    "tratte": [
+      {
+        "id": "andata",
+        "titolo": "Da Stansted a Londra",
+        "quando": "Mercoledì 23 dicembre",
+        "intro": "Il volo Ryanair FR 793 atterra a Stansted alle 20:25. Tra controllo passaporti e ETA, ritiro e cammino fino alla stazione servono di solito 45-60 minuti: le corse realistiche partono dalle 21:15 in poi. L'alloggio è a 77 Caledonian Road, vicino a King's Cross.",
+        "stima": "Arrivo a King's Cross stimato: Tottenham Hale più 17 minuti (Victoria line di circa 12 minuti, più cammino); Liverpool Street più 20 minuti (Circle, Hammersmith & City o Metropolitan, più cammino). Poi 10 minuti a piedi fino all'alloggio.",
+        "colonne": [
+          "Parte da Stansted",
+          "Tottenham Hale",
+          "Liverpool Street",
+          "King's Cross (stima)"
+        ],
+        "corse": [
+          {
+            "p": "20:57",
+            "a": [
+              "21:30",
+              "21:45"
+            ],
+            "kx": [
+              "21:47",
+              "22:05"
+            ],
+            "tag": "troppo presto",
+            "nota": "Solo se uscite subito dal terminal"
+          },
+          {
+            "p": "21:11",
+            "a": [
+              "21:45",
+              "21:59"
+            ],
+            "kx": [
+              "22:02",
+              "22:19"
+            ],
+            "nota": "Possibile se la fila ai passaporti è breve"
+          },
+          {
+            "p": "21:28",
+            "a": [
+              "22:00",
+              "22:14"
+            ],
+            "kx": [
+              "22:17",
+              "22:34"
+            ],
+            "tag": "consigliata",
+            "nota": "La più veloce: 46 minuti per Liverpool Street"
+          },
+          {
+            "p": "21:43",
+            "a": [
+              "22:15",
+              "22:29"
+            ],
+            "kx": [
+              "22:32",
+              "22:49"
+            ],
+            "tag": "consigliata"
+          },
+          {
+            "p": "21:57",
+            "a": [
+              "22:30",
+              "22:44"
+            ],
+            "kx": [
+              "22:47",
+              "23:04"
+            ]
+          },
+          {
+            "p": "22:11",
+            "a": [
+              "22:45",
+              "22:59"
+            ],
+            "kx": [
+              "23:02",
+              "23:19"
+            ]
+          },
+          {
+            "p": "22:28",
+            "a": [
+              "23:00",
+              "23:14"
+            ],
+            "kx": [
+              "23:17",
+              "23:34"
+            ]
+          },
+          {
+            "p": "22:43",
+            "a": [
+              "23:15",
+              "23:30"
+            ],
+            "kx": [
+              "23:32",
+              "23:49"
+            ]
+          },
+          {
+            "p": "22:58",
+            "a": [
+              "23:30",
+              "23:44"
+            ],
+            "kx": [
+              "23:47",
+              "00:04"
+            ],
+            "tag": "ultima comoda",
+            "nota": "Dopo questa la metro è al limite"
+          },
+          {
+            "p": "23:10",
+            "a": [
+              "23:47",
+              "00:03"
+            ],
+            "kx": [
+              "00:04",
+              "00:23"
+            ],
+            "tag": "tardi",
+            "nota": "Metro quasi finita, ultimo tratto in taxi"
+          }
+        ],
+        "dopo": "Corse più tarde per Liverpool Street: 23:28 (arrivo 00:20), 23:43 (00:36), 23:58 (00:53), 00:30 (01:21). Sconsigliate: la metro a quell'ora è chiusa o quasi, il taxi da Liverpool Street a Caledonian Road costa circa 15-20 sterline (stima).",
+        "costo": "£21 a testa, £42 per 2 adulti (visti il 06/12). Si paga con la carta contactless. La bambina sotto i 5 anni di norma viaggia gratis: da verificare. Metro con la stessa carta.",
+        "link": "https://www.nationalrail.co.uk/journey-planner/?type=single&origin=SSD&destination=LST&leavingType=departing&leavingDate=231226&leavingHour=21&leavingMin=00&adults=4&extraTime=0",
+        "linkEt": "Apri su National Rail",
+        "alt": "Alternativa: Stansted Express fino a Tottenham Hale, poi Victoria line fino a King's Cross. Un cambio solo e meno tempo in metro con i bagagli a mano."
+      },
+      {
+        "id": "ritorno",
+        "titolo": "Da Londra a Luton, per il volo di ritorno",
+        "quando": "Domenica 27 dicembre",
+        "intro": "Il volo Ryanair FR 761 parte da Luton alle 20:55. Il 27 Thameslink e East Midlands Railway fanno un normale servizio domenicale. Da St Pancras si va a Luton Airport Parkway, poi la navetta DART di 4 minuti porta al terminal. Il piano della giornata mette il treno dopo il Natural History Museum, quindi le corse realistiche partono dalle 17:44.",
+        "stima": "In aeroporto = arrivo a Luton Airport Parkway più 15 minuti (cammino e attesa della DART, che passa ogni 10 minuti circa). Regola prudente: essere in aeroporto almeno 2 ore prima, cioè entro le 18:55. Ho tralasciato le corse lente da 45 minuti (xx:18 e xx:48).",
+        "colonne": [
+          "Parte da St Pancras",
+          "Luton Parkway",
+          "In aeroporto (stima)",
+          "Margine prima del volo"
+        ],
+        "corse": [
+          {
+            "p": "16:44",
+            "mz": "EMR",
+            "a": [
+              "17:06"
+            ],
+            "kx": [
+              "17:21"
+            ],
+            "m": "3 h 34",
+            "nota": "Solo se saltate il museo"
+          },
+          {
+            "p": "17:14",
+            "mz": "EMR",
+            "a": [
+              "17:36"
+            ],
+            "kx": [
+              "17:51"
+            ],
+            "m": "3 h 04"
+          },
+          {
+            "p": "17:21",
+            "mz": "Thameslink",
+            "a": [
+              "17:53"
+            ],
+            "kx": [
+              "18:08"
+            ],
+            "m": "2 h 47"
+          },
+          {
+            "p": "17:44",
+            "mz": "EMR",
+            "a": [
+              "18:06"
+            ],
+            "kx": [
+              "18:21"
+            ],
+            "m": "2 h 34",
+            "tag": "consigliata",
+            "nota": "La più realistica dopo il museo"
+          },
+          {
+            "p": "17:51",
+            "mz": "Thameslink",
+            "a": [
+              "18:23"
+            ],
+            "kx": [
+              "18:38"
+            ],
+            "m": "2 h 17",
+            "tag": "consigliata"
+          },
+          {
+            "p": "18:14",
+            "mz": "EMR",
+            "a": [
+              "18:36"
+            ],
+            "kx": [
+              "18:51"
+            ],
+            "m": "2 h 04",
+            "tag": "ultima prudente",
+            "nota": "Ultima che arriva con 2 ore di margine"
+          },
+          {
+            "p": "18:21",
+            "mz": "Thameslink",
+            "a": [
+              "18:53"
+            ],
+            "kx": [
+              "19:08"
+            ],
+            "m": "1 h 47",
+            "tag": "al limite"
+          },
+          {
+            "p": "18:44",
+            "mz": "EMR",
+            "a": [
+              "19:06"
+            ],
+            "kx": [
+              "19:21"
+            ],
+            "m": "1 h 34",
+            "tag": "troppo tardi",
+            "nota": "Solo se qualcosa va storto"
+          }
+        ],
+        "dopo": "EMR sta per East Midlands Railway (Luton Airport Express, 22 minuti, binario 1 di St Pancras, arrivo al binario 4). Thameslink parte dal binario B e impiega 32 minuti.",
+        "costo": "Visti il 06/12 per un adulto: Thameslink £6,50, EMR £7,80 (il prezzo cambia per treno, da £5,70 a circa £11). DART, circa £4,90 a testa (da verificare). La bambina sotto i 5 anni di norma gratis: da verificare. Si paga con la carta contactless.",
+        "link": "https://www.nationalrail.co.uk/journey-planner/?type=single&origin=STP&destination=LTN&leavingType=departing&leavingDate=271226&leavingHour=17&leavingMin=30&adults=4&extraTime=0",
+        "linkEt": "Apri su National Rail",
+        "alt": "Piano di riserva: taxi o auto con app dal King's Cross a Luton, circa un'ora di viaggio, costo da verificare. Conviene solo se il treno salta."
+      }
+    ]
+  },
   alloggio: { testo: "77 Caledonian Road, Islington, Londra, N1 9BT, Regno Unito", q: "77 Caledonian Road, Islington, London N1 9BT, UK", ll: [51.53312, -0.11943] },
   giorni: [
     {
@@ -19,8 +282,8 @@ const TRIP = {
       tappe: [
         { ora: "19:10", utc: "2026-12-23T18:10:00Z", durata: 135, nome: "Volo Ryanair FR 793", desc: "Venezia Marco Polo → Londra Stansted, arrivo alle 20:25 (ora di Londra). Carta d'imbarco solo sull'app." },
         { ora: "20:25", nome: "Arrivo a Stansted", desc: "Controllo passaporti e ETA, poi la stazione è a pochi minuti a piedi dal terminal.", q: "Stansted Airport Station", ll: [51.5441, -0.004] },
-        { ora: "Poi", nome: "Stansted Express per Liverpool Street", desc: "Circa 48 minuti, pagamento con carta contactless. Bambini sotto i 5 anni gratis, da verificare.", costo: "circa £17-22 a testa, da verificare", q: "London Liverpool Street Station", ll: [51.51821, -0.08143] },
-        { ora: "Poi", nome: "Metro fino a King's Cross", desc: "Circle, Hammersmith & City o Metropolitan da Liverpool Street, circa 10 minuti.", q: "King's Cross St Pancras Station", ll: [51.53061, -0.12395] },
+        { ora: "Poi", nome: "Stansted Express per Liverpool Street", desc: "Circa 46-48 minuti, treni ogni 15 minuti circa fino a tarda sera (orari veri in Viaggio, Spostamenti). Pagamento con carta contactless. Bambini sotto i 5 anni gratis, regola generale da verificare.", costo: "£21 a testa (£42 per 2 adulti, National Rail 06/12)", q: "London Liverpool Street Station", ll: [51.51821, -0.08143] },
+        { ora: "Poi", nome: "Metro fino a King's Cross", desc: "Circle, Hammersmith & City o Metropolitan da Liverpool Street, circa 10 minuti. In alternativa si scende a Tottenham Hale (circa 33 minuti dal terminal) e si prende la Victoria line fino a King's Cross: vedi Spostamenti.", q: "King's Cross St Pancras Station", ll: [51.53061, -0.12395] },
         { ora: "~22:30", nome: "Check-in alloggio", desc: "77 Caledonian Road, vicino a King's Cross.", q: "King's Cross Station", ll: [51.53049, -0.12166], casa: true },
         { ora: "Dopo il check-in", nome: "Cena da Dishoom King's Cross", desc: "Il mercoledì chiude alle 23: con l'arrivo verso le 22:30 è stretto. Se non ce la fate, una cena veloce vicino all'alloggio. Accoglie i bambini.", q: "Dishoom King's Cross", ll: [51.53612, -0.12552], vicino: [{"n": "Coal Drops Yard", "t": ["instagrammabile", "locale"], "m": "a due passi", "d": "Le ex rimesse del carbone con i tetti a ventaglio. Il mercatino natalizio di King's Cross chiude alle 22 o alle 23 secondo Time Out, da verificare.", "q": "Coal Drops Yard, London N1C 4DQ"}, {"n": "Granary Square", "t": ["instagrammabile", "bimbi"], "m": "5 minuti a piedi", "d": "Piazza sul canale con i gradini sull'acqua e le fontane, di sera illuminata.", "q": "Granary Square, London N1C 4AA"}] }
       ],
@@ -94,6 +357,7 @@ const TRIP = {
         { ora: "16:10", nome: "Fortnum & Mason, Piccadilly", desc: "Grande magazzino del tè e delle specialità, dal 1707, con le vetrine di Natale. Idea approvata dal gruppo. A 20 minuti a piedi dal negozio di Harry Potter. Orari del Boxing Day da verificare (la vigilia chiude alle 17).", q: "Fortnum & Mason, 181 Piccadilly, London", ll: [51.50819, -0.13814], idea: true, vicino: [{"n": "Piccadilly Arcade", "t": ["instagrammabile"], "m": "2 minuti a piedi", "d": "Galleria coperta di negozi di lusso, di fronte alla Burlington Arcade.", "q": "Piccadilly Arcade, London SW1Y 6NH"}, {"n": "Hatchards", "t": ["curioso"], "m": "2 minuti a piedi", "d": "Libreria in Piccadilly dal 1797, con le vetrine natalizie.", "q": "Hatchards, 187 Piccadilly, London W1J 9LE"}] },
         { ora: "16:55", nome: "Metro per Bank e Sky Garden", desc: "Da Piccadilly Circus a Bank circa 25 minuti (Piccadilly line fino a Holborn, poi Central line), poi 12 minuti a piedi fino a Fenchurch Street. Linee ridotte il 26, da verificare.", q: "Piccadilly Circus Station, London", ll: [51.50986, -0.13422], mezzo: "transit" },
         { ora: "17:30", nome: "Sky Garden", desc: "20 Fenchurch Street. Ingresso gratuito con biglietto da prenotare in anticipo (vedi i promemoria): orari del 26 e chiusure da controllare sul sito. Arrivare 15 minuti prima.", q: "Sky Garden, 20 Fenchurch Street, London", ll: [51.51127, -0.08354], costo: "gratis con prenotazione" },
+        { ora: "~18:30", nome: "Moonshine Saloon (alternativa ad Avora)", desc: "Esperienza immersiva di cocktail a tema Far West, 1 ora e 45, dagli stessi creatori di Avora e Alcotraz. Solo maggiorenni con documento: serve che qualcuno resti con Ludovica. Si porta il proprio liquore, il resto è fornito (fonte Fever, da verificare). 28-30 Houndsditch, a 10 minuti a piedi dallo Sky Garden. Biglietti da prenotare in anticipo: scegliere la fascia dopo lo Sky Garden. Alternativa: Alcotraz, il cocktail bar a tema prigione (127 Hackney Road).", q: "Moonshine Saloon, 28-30 Houndsditch, London EC3A 7DB", ll: [51.51505, -0.07860], idea: true, k: "i-moonshine-alt", durata: 105, cat: "locali", m: "no", alt: "3-locali" },
         { ora: "19:00", nome: "Metro da Monument a King's Cross", desc: "Circle o Hammersmith & City line dalla fermata vicina, circa 20 minuti.", q: "Monument Station, London", ll: [51.51048, -0.08628], mezzo: "transit" },
         { ora: "19:30", nome: "Cena", desc: "Cena libera vicino all'alloggio: qui entra un pub prima di cena, se Ludovica è sveglia e il locale ammette i bambini.", q: "King's Cross Station", ll: [51.53049, -0.12166], casa: true }
       ],
@@ -101,21 +365,24 @@ const TRIP = {
       nota: "Metro ridotta e Elizabeth line ferma. Giornata dei negozi aperti: Harrods, Harry Potter Shop e Fortnum & Mason, tutti con orari del Boxing Day da verificare. Kensington Gardens è stato tolto per fare posto a Fortnum & Mason (idea approvata). Portobello Market il 26 è chiuso. Lo Sky Garden è qui, di sera, perché il 24 si torna a casa a cambiarsi."
     },
     {
-      iso: "2026-12-27", breve: "27 dom", data: "Domenica 27 dicembre", titolo: "Natural History Museum, Sunday roast a Islington e ritorno", mezzo: "transit",
-      pianoB: "Il Natural History Museum è al coperto e il Science Museum è accanto (orari del 27 da verificare). Il pranzo a Islington è al chiuso.",
+      iso: "2026-12-27", breve: "27 dom", data: "Domenica 27 dicembre", titolo: "National Gallery, Sunday roast a Islington, Natural History Museum e ritorno", mezzo: "transit",
+      pianoB: "National Gallery e Natural History Museum sono al coperto e già prenotati. Il pranzo a Islington è al chiuso: con la pioggia usa i taxi tra una tappa e l'altra per non perdere gli orari.",
       tappe: [
         { ora: "09:15", nome: "Check-out e deposito bagagli", desc: "", q: "King's Cross Station", ll: [51.53049, -0.12166], casa: true },
-        { ora: "09:45", nome: "Piccadilly line per South Kensington", desc: "Da King's Cross circa 20 minuti, poi il sottopassaggio fino ai musei.", q: "South Kensington Station, London", ll: [51.49412, -0.17358], mezzo: "transit" },
-        { ora: "10:15", nome: "Natural History Museum", desc: "Aperto il 27, dopo la chiusura del 24-26. Ingresso gratuito, prenotare lo slot se richiesto, da verificare. Il dinosauro e la sala delle balene.", q: "Natural History Museum, Cromwell Road, London SW7 5BD", ll: [51.49651, -0.176], costo: "gratis", vicino: [{"n": "Kynance Mews", "t": ["instagrammabile", "locale"], "m": "10 minuti a piedi", "d": "Vicolo acciottolato con casette colorate, ex stalle dell'Ottocento.", "q": "Kynance Mews, London SW7 4QR"}, {"n": "Brompton Oratory", "t": ["curioso", "gratis"], "m": "10 minuti a piedi", "d": "Interno tra i più belli delle chiese cattoliche inglesi, accanto al V&A.", "q": "Brompton Oratory, Brompton Road, London SW7 2RP"}] },
-        { ora: "11:30", nome: "Piccadilly e Northern line per Angel", desc: "Da South Kensington a King's Cross con la Piccadilly line, poi una fermata di Northern line fino ad Angel. Circa 40 minuti in tutto, poi 8 minuti a piedi.", q: "Angel Station, London", ll: [51.53224, -0.10575], mezzo: "transit" },
-        { ora: "12:30", nome: "Sunday roast al The Old Queen's Head", desc: "44 Essex Road, Islington N1 8LN, a 8 minuti a piedi da Angel. Prenotare per 5 (OpenTable o 020 7354 9993). Se accolgono la bambina non risulta dalle fonti: telefonare. Aperto la domenica, cucina da confermare.", q: "The Old Queen's Head, 44 Essex Road, London N1 8LN", ll: [51.5372, -0.10032], vicino: [{"n": "Chapel Market", "t": ["locale"], "m": "12 minuti a piedi", "d": "Mercato di quartiere aperto la domenica dalle 8:30 alle 16, con il mercato contadino dalle 10 alle 14. Il 27 dicembre da verificare.", "q": "Chapel Market, London N1 9EZ"}, {"n": "Camden Passage", "t": ["locale", "curioso"], "m": "4 minuti a piedi", "d": "Vicoli di antiquari e botteghe. Il mercato principale è mercoledì e sabato, la domenica le bancarelle non sono sicure.", "q": "Camden Passage, London N1 8EA"}] },
-        { ora: "14:30", nome: "Passeggiata su Upper Street", desc: "Facoltativa: la via dei negozi e dei locali di Islington, a due passi dal pub.", q: "Upper Street, Islington, London", ll: [51.5365, -0.1030], vicino: [{"n": "Regent's Canal", "t": ["locale", "bimbi"], "m": "10 minuti a piedi", "d": "Passeggiata lungo il canale con le chiatte. Il percorso da Angel va controllato su Maps.", "q": "Regent's Canal, Islington, London"}, {"n": "Union Chapel", "t": ["curioso"], "m": "12 minuti a piedi", "d": "Chiesa vittoriana di grado I, oggi sala per concerti. Si entra solo con eventi, da verificare.", "q": "Union Chapel, Compton Terrace, London N1 2UN"}] },
-        { ora: "15:30", nome: "Ritiro bagagli", desc: "Da Angel con la Northern line, una fermata fino a King's Cross.", q: "King's Cross Station", ll: [51.53049, -0.12166], casa: true },
-        { ora: "16:30", nome: "Treno da St Pancras per Luton", desc: "Il ritorno parte da Luton, non da Stansted.", q: "St Pancras International", ll: [51.53272, -0.127] },
+        { ora: "09:40", nome: "Piccadilly line per Leicester Square", desc: "Da King's Cross circa 8 minuti, poi 5 minuti a piedi fino a Trafalgar Square.", q: "Leicester Square Station, London", ll: [51.51133, -0.12818], mezzo: "transit" },
+        { ora: "10:15", nome: "National Gallery", desc: "Trafalgar Square. PRENOTATA alle 10:15 (ingresso gratuito con slot orario). Arrivare verso le 10:00 per i controlli. Con la bambina basta circa un'ora: si esce alle 11:15 per arrivare in tempo al roast.", q: "The National Gallery, Trafalgar Square, London WC2N 5DN", ll: [51.50893, -0.12832], costo: "gratis" },
+        { ora: "11:20", nome: "Piccadilly e Northern line per Angel", desc: "Da Leicester Square con la Piccadilly line fino a King's Cross (circa 8 minuti), poi una fermata di Northern line fino ad Angel, poi 8 minuti a piedi: circa 35 minuti in tutto. Se si fa tardi, un taxi da Trafalgar Square.", q: "Angel Station, London", ll: [51.53224, -0.10575], mezzo: "transit" },
+        { ora: "12:00", nome: "Sunday roast al The Old Queen's Head", desc: "44 Essex Road, Islington N1 8LN, a 8 minuti a piedi da Angel. PRENOTATO su OpenTable: tavolo per 5 alle 12:00, nella sala del roast al secondo piano. Tolleranza di 15 minuti sul ritardo, tavolo tenuto 2 ore e mezza. Per cambiare o avvisare: 020 7354 9993. Se accolgono la bambina non risulta dalle fonti: telefonare.", q: "The Old Queen's Head, 44 Essex Road, London N1 8LN", ll: [51.5372, -0.10032], vicino: [{"n": "Chapel Market", "t": ["locale"], "m": "12 minuti a piedi", "d": "Mercato di quartiere aperto la domenica dalle 8:30 alle 16, con il mercato contadino dalle 10 alle 14. Il 27 dicembre da verificare.", "q": "Chapel Market, London N1 9EZ"}, {"n": "Camden Passage", "t": ["locale", "curioso"], "m": "4 minuti a piedi", "d": "Vicoli di antiquari e botteghe. Il mercato principale è mercoledì e sabato, la domenica le bancarelle non sono sicure.", "q": "Camden Passage, London N1 8EA"}] },
+        { ora: "13:50", nome: "Passeggiata su Upper Street", desc: "Facoltativa: la via dei negozi e dei locali di Islington, a due passi dal pub.", q: "Upper Street, Islington, London", ll: [51.5365, -0.1030], vicino: [{"n": "Regent's Canal", "t": ["locale", "bimbi"], "m": "10 minuti a piedi", "d": "Passeggiata lungo il canale con le chiatte. Il percorso da Angel va controllato su Maps.", "q": "Regent's Canal, Islington, London"}, {"n": "Union Chapel", "t": ["curioso"], "m": "12 minuti a piedi", "d": "Chiesa vittoriana di grado I, oggi sala per concerti. Si entra solo con eventi, da verificare.", "q": "Union Chapel, Compton Terrace, London N1 2UN"}] },
+        { ora: "14:10", nome: "Metro per South Kensington", desc: "Da Angel a King's Cross con la Northern line, poi la Piccadilly line fino a South Kensington: circa 40 minuti in tutto, poi il sottopassaggio fino ai musei. Non fermarsi oltre le 14:10 se si vuole entrare puntuali alle 15:00.", q: "South Kensington Station, London", ll: [51.49412, -0.17358], mezzo: "transit" },
+        { ora: "15:00", nome: "Natural History Museum", desc: "Cromwell Road. PRENOTATO alle 15:00 (ingresso gratuito con slot orario). Il dinosauro e la sala delle balene. Con la bambina bastano circa 90 minuti: uscire entro le 16:30 per il treno. Aperto il 27, dopo la chiusura del 24-26.", q: "Natural History Museum, Cromwell Road, London SW7 5BD", ll: [51.49651, -0.176], costo: "gratis", vicino: [{"n": "Kynance Mews", "t": ["instagrammabile", "locale"], "m": "10 minuti a piedi", "d": "Vicolo acciottolato con casette colorate, ex stalle dell'Ottocento.", "q": "Kynance Mews, London SW7 4QR"}, {"n": "Brompton Oratory", "t": ["curioso", "gratis"], "m": "10 minuti a piedi", "d": "Interno tra i più belli delle chiese cattoliche inglesi, accanto al V&A.", "q": "Brompton Oratory, Brompton Road, London SW7 2RP"}] },
+        { ora: "16:35", nome: "Piccadilly line per King's Cross", desc: "Da South Kensington circa 20 minuti, poi 12 minuti a piedi fino all'alloggio.", q: "King's Cross Station", ll: [51.53049, -0.12166], mezzo: "transit" },
+        { ora: "17:15", nome: "Ritiro bagagli", desc: "In alloggio, poi 10 minuti a piedi fino a St Pancras.", q: "King's Cross Station", ll: [51.53049, -0.12166], casa: true },
+        { ora: "17:30", nome: "Treno da St Pancras per Luton", desc: "Il ritorno parte da Luton, non da Stansted. Treni diretti ogni 15 minuti circa: il 17:44 (arrivo a Luton Airport Parkway 18:06) o il 17:51 (18:23), poi la navetta DART di 4 minuti. In aeroporto verso le 18:20-18:40, oltre 2 ore prima del volo. Tutte le corse sono in Viaggio, Spostamenti.", q: "St Pancras International", ll: [51.53272, -0.127] },
         { ora: "20:55", nome: "Volo Ryanair FR 761", desc: "Luton → Venezia, arrivo 00:05 del 28/12. Carta d'imbarco solo sull'app.", durata: 190 }
       ],
       pub: null,
-      nota: "Nessun pub la sera. Il Natural History Museum è aperto solo dal 27: per questo sta qui."
+      nota: "Nessun pub la sera. Tre prenotazioni da rispettare: National Gallery 10:15, roast 12:00, Natural History Museum 15:00. Dopo il museo restano circa 70 minuti per bagagli e treno: in aeroporto entro le 18:55 (2 ore prima del volo, regola prudente)."
     }
   ],
   promemoria: [
@@ -126,8 +393,8 @@ const TRIP = {
     { id: "stpaul", t: "Controllare se St Paul's è aperta alla visita il 24" },
     { id: "abbey", t: "Prenotare la messa cantata di Natale a Westminster Abbey (25/12, 10:30)", d: "Gratuita ma con prenotazione obbligatoria sul sito dell'Abbey. Se non trovate posto: Santa Comunione alle 8:00 o Vespro alle 15:00, senza prenotazione." },
     { id: "harrods", t: "Controllare gli orari di Harrods del 26", data: "2026-12-20", etichetta: "entro il 20 dic" },
-    { id: "nhm", t: "Natural History Museum (27/12): prenotare lo slot gratuito se richiesto" },
-    { id: "roast", t: "Prenotare il Sunday roast al The Old Queen's Head (27/12 alle 12:30)", d: "44 Essex Road, Islington. Tavolo per 5 su OpenTable o al 020 7354 9993. Chiedere se accolgono la bambina." },
+    { id: "moonshine", t: "Prenotare Moonshine Saloon (26/12, dopo lo Sky Garden)", d: "Al posto di Avora. Biglietti su Fever o sul sito del locale, solo maggiorenni, 1 ora e 45. Controllare orari e prezzo del 26 e chi resta con Ludovica." },
+    { id: "roast", t: "Telefonare al The Old Queen's Head per la bambina (roast del 27/12, tavolo già prenotato)", d: "Tavolo per 5 alle 12:00 già prenotato su OpenTable. Chiedere solo se accolgono Ludovica: 020 7354 9993." },
     { id: "chinatown", t: "Prenotare il pranzo del 25 a Chinatown", d: "Aperti per il 2026: Golden Phoenix, Bubblewrap, Greedy Sheep, Noodle & Beer, Orient London. Controllare orari e prenotare." },
     { id: "hpshop", t: "Orari dell'Harry Potter Shop il 26/12", d: "134-140 Oxford Street. Gli orari del Boxing Day non risultano: controllare sul sito del negozio." },
     { id: "idalia", ll: [51.49731, -0.21072], t: "Correggere il nome della prenotazione da Idalia", d: "Risulta registrato con un refuso.", data: "2026-12-20", etichetta: "entro il 20 dic" },
@@ -144,7 +411,7 @@ const TRIP = {
     "Harrods e Harry Potter Shop il 26: orari. Portobello Market il 26: chiuso",
     "Dishoom il 23 chiude alle 23, con l'arrivo da Stansted è stretto",
     "Pub e cocktail bar: la regola sui minori è scritta in ogni scheda delle Idee, spesso non ufficiale: telefonare prima",
-    "Stansted Express: prezzo attuale e tariffa per la bambina",
+    "Stansted Express e treni di Luton: tariffa per la bambina sotto i 5 anni (di norma gratis) e corsa DART",
     "Bagaglio a mano sul volo Ryanair di andata: misure consentite, la mail non le indica",
     "Stime dei taxi",
     "Regole sui bambini nei pub: molti non li accettano dopo le 19-21"

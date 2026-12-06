@@ -387,9 +387,55 @@ function vistaOggi() {
     </div>`;
 }
 
+
+/* scheda Viaggio, Spostamenti: orari dei treni per gli aeroporti, da TRIP.spostamenti (National Rail, 06/12/2026) */
+const CLS_TAG = t => /consigliata|comoda|prudente/.test(t) ? "t-ok" : /presto|tardi|limite|tardo/.test(t) ? "t-no" : "";
+function corsaHtml(c, tr) {
+  const righe = tr.id === "andata"
+    ? [["Tottenham Hale", c.a[0]], ["Liverpool Street", c.a[1]], ["King's Cross (stima)", `${c.kx[0]} via Tottenham Hale, ${c.kx[1]} via Liverpool Street`]]
+    : [[`${c.mz}, Luton Airport Parkway`, c.a[0]], ["In aeroporto (stima)", c.kx[0]], ["Margine prima del volo", c.m]];
+  return `<li class="corsa"><div class="c-top"><b class="c-ora">${esc(c.p)}</b><span class="c-da">${tr.id === "andata" ? "da Stansted" : "da St Pancras"}</span>${c.tag ? `<span class="et ${CLS_TAG(c.tag)}">${esc(c.tag)}</span>` : ""}</div>
+    <dl class="c-righe">${righe.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>${c.nota ? `<div class="mute piccolo">${esc(c.nota)}</div>` : ""}</li>`;
+}
+function vistaSpostamenti() {
+  const sp = TRIP.spostamenti;
+  if (!sp) return "";
+  return `<p class="mute">${esc(sp.fonte)}</p>` + sp.tratte.map(tr => `<section class="scheda sposta" aria-labelledby="sp-${esc(tr.id)}"><div class="nome" id="sp-${esc(tr.id)}">${esc(tr.titolo)}</div><div class="mute piccolo">${esc(tr.quando)}</div>
+    <div class="desc">${esc(tr.intro)}</div><div class="desc mute">${esc(tr.stima)}</div>
+    <ul class="corse">${tr.corse.map(c => corsaHtml(c, tr)).join("")}</ul>
+    <div class="desc">${esc(tr.dopo)}</div><div class="desc"><b>Costi.</b> ${esc(tr.costo)}</div>${tr.alt ? `<div class="desc"><b>Alternativa.</b> ${esc(tr.alt)}</div>` : ""}
+    <div class="riga"><a class="map" target="_blank" rel="noopener" href="${esc(tr.link)}">${ic("compass", 18)}${esc(tr.linkEt)}<span class="vh">, si apre in una nuova scheda</span></a></div></section>`).join("");
+}
+
+/* scheda Viaggio, Idee approvate: tutte le idee con stato «approvata», con il punto dell'itinerario in cui sono finite */
+const MINORI_TXT = { si: "bambini ammessi (non ufficiale)", no: "solo adulti", pasto: "bambini solo a pasto", "?": "regola sui bambini da verificare" };
+function dovaIdea(idea) {
+  const n = norm(idea.titolo), escl = Object.entries(TRIP.ideeEscluse || {}).filter(([k]) => n.includes(k)).map(([, v]) => v);
+  if (escl.includes("tutti")) return { st: "esclusa", t: "Tolta dall'itinerario su tua scelta: resta approvata nel gruppo." };
+  for (const [gi, d] of TRIP.giorni.entries()) { const t = (d.tutte || []).find(x => x.k === "i-" + idea.id); if (t) return { st: "in", gi, t: `Nell'itinerario: ${d.data}, ${String(t.ora).replace("~", "verso le ")}${t.alt ? ", con altre idee della stessa categoria (si sceglie dal telefono)" : ""}.` }; }
+  const a = n.trim();
+  for (const [gi, d] of TRIP.giorni.entries()) { const t = a.length >= 4 && d.base.find(x => { const b = norm(x.nome); return b.includes(a) || (b.length >= 6 && a.includes(b)); }); if (t) return { st: "gia", gi, t: `Già nell'itinerario: «${t.nome}», ${d.data}, ore ${t.ora}.` }; }
+  return { st: "no", t: "Non ancora collocata: apri una volta la pagina Idee con la connessione attiva." };
+}
+function vistaApprovate() {
+  const lista = typeof Sond !== "undefined" ? Sond.approvate() : [];
+  if (!lista.length) return `<div class="scheda"><div class="desc">Nessuna idea approvata, oppure il gruppo non è ancora stato caricato. Le idee arrivano da Internet: apri la pagina Idee con la connessione attiva e torna qui.</div></div>`;
+  const ord = lista.map(i => ({ i, d: dovaIdea(i) })).sort((x, y) => (x.d.gi ?? 99) - (y.d.gi ?? 99) || String(x.i.titolo).localeCompare(String(y.i.titolo), "it"));
+  const n = k => ord.filter(x => x.d.st === k).length;
+  return `<p class="mute">${lista.length} ${lista.length === 1 ? "idea approvata" : "idee approvate"}: ${n("in")} messe nell'itinerario, ${n("gia")} già presenti, ${n("esclusa")} escluse, ${n("no")} da collocare. Il voto e le nuove proposte sono nella pagina Idee.</p>` + ord.map(({ i, d }) => {
+    const m = tag(i.note_org, "m"), mt = MINORI_TXT[m] || (/^\d+$/.test(m) ? `bambini fino alle ${m}` : ""), prop = i.giorno >= 1 && i.giorno <= TRIP.giorni.length ? `proposta per ${TRIP.giorni[i.giorno - 1].data.toLowerCase()}` : "";
+    return `<article class="scheda idea-app st-${d.st}"><div class="nome">${esc(i.titolo)}<span class="et">${esc(i.categoria || "altro")}</span></div>
+      ${i.descrizione ? `<div class="desc">${esc(i.descrizione)}</div>` : ""}
+      <div class="mute piccolo">${[i.autore ? `proposta da ${i.autore}` : "", prop, mt, i.indirizzo].filter(Boolean).map(esc).join(" · ")}</div>
+      <div class="desc dove">${esc(d.t)}</div>
+      <div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl([i.indirizzo || `${i.titolo}, London`], "walking")}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(i.titolo)}, si apre in una nuova scheda</span></a>${d.gi != null ? `<button class="btn" data-az="apriGiorno" data-v="${d.gi}">Apri il giorno<span class="vh"> di ${esc(i.titolo)}</span></button>` : ""}</div></article>`;
+  }).join("");
+}
 function vistaViaggio() {
-  const seg = [["itin", "Itinerario"], ["prenot", "Prenotazioni"], ["mappa", "Mappa"]].map(([v, l]) => `<button class="chip" data-az="vsub" data-v="${v}" aria-pressed="${vsub === v}">${l}</button>`).join("");
+  const seg = [["itin", "Itinerario"], ["spost", "Spostamenti"], ["prenot", "Prenotazioni"], ["appr", "Idee approvate"], ["mappa", "Mappa"]].map(([v, l]) => `<button class="chip" data-az="vsub" data-v="${v}" aria-pressed="${vsub === v}">${l}</button>`).join("");
   const chips = `<div class="chips" role="group" aria-label="Sezione del viaggio">${seg}</div>`;
+  if (vsub === "spost") return `<h1 class="vt">Spostamenti</h1>${chips}${avviso()}${vistaSpostamenti()}`;
+  if (vsub === "appr") return `<h1 class="vt">Idee approvate</h1>${chips}${avviso()}${vistaApprovate()}`;
   if (vsub === "prenot") return `<h1 class="vt">Prenotazioni</h1>${chips}${avviso()}${vistaPrenot()}`;
   if (vsub === "mappa") return `<h1 class="vt">Mappa</h1>${chips}${avviso()}${typeof Mappa !== "undefined" ? Mappa.vista() : ""}`;
   return vistaItinerario(chips);
@@ -449,6 +495,11 @@ function vistaPrenot() {
     <div class="scheda"><div class="nome">Cena della vigilia da Idalia</div><div class="desc">Pillar Hall, 5 Olympia Way, London W14 0EY. Giovedì 24/12 alle 20:15, tavolo per 5, tolleranza di 15 minuti.</div>
       ${r.idalia ? `<div class="riga" style="justify-content:space-between"><span class="codice">N. ${esc(r.idalia.conferma)}</span><button class="btn" data-az="copia" data-v="${esc(r.idalia.conferma)}">${ic("copy", 18)}Copia<span class="vh"> il numero OpenTable</span></button></div><div class="mute piccolo">Nome registrato: ${esc(r.idalia.nome)}</div>` : `<div class="mute piccolo" style="margin-top:8px">Conferma nel file riservato.</div>`}
       <div class="riga"><button class="btn" data-az="mostra" data-v="idalia">Mostra al tassista</button><a class="map" target="_blank" rel="noopener" href="${mapsUrl(["Idalia, Pillar Hall, 5 Olympia Way, London W14 0EY"], "transit")}">${ic("pin", 18)}Mappa<span class="vh">, si apre in una nuova scheda</span></a></div></div>
+    <div class="scheda"><div class="nome">27 dicembre: tre prenotazioni</div>
+      <div class="desc"><b>10:15 National Gallery</b>, Trafalgar Square. Ingresso gratuito con slot orario. Arrivare verso le 10:00.</div>
+      <div class="desc"><b>12:00 Sunday roast</b>, The Old Queen's Head, 44 Essex Road, N1 8LN. Tavolo per 5 su OpenTable, tolleranza di 15 minuti, tavolo tenuto 2 ore e mezza. Per cambiare: 020 7354 9993.</div>
+      <div class="desc"><b>15:00 Natural History Museum</b>, Cromwell Road. Ingresso gratuito con slot orario. Uscire entro le 16:30 per il treno.</div>
+      <div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl(["The Old Queen's Head, 44 Essex Road, London N1 8LN"], "transit")}">${ic("pin", 18)}Mappa del roast<span class="vh">, si apre in una nuova scheda</span></a></div></div>
     <div class="scheda"><div class="nome">Alloggio</div><div class="desc">${esc(TRIP.alloggio.testo)}</div>
       <div class="riga"><button class="btn" data-az="mostra" data-v="casa">Mostra al tassista</button><button class="btn" data-az="copia" data-v="${esc(TRIP.alloggio.testo)}">${ic("copy", 18)}Copia l'indirizzo</button><a class="map" target="_blank" rel="noopener" href="${mapsUrl([casaQ()], "transit")}">${ic("pin", 18)}Mappa<span class="vh">, si apre in una nuova scheda</span></a></div></div>
     ${r.bambina ? `<div class="scheda"><div class="nome">Gruppo</div><div class="desc">${esc(gruppo().join(", "))} e ${esc(r.bambina)} (4 anni).</div></div>` : ""}
@@ -840,7 +891,8 @@ const azioni = {
     if (t === "viaggio" && s) vsub = s;
     azioni.tab(t);
   },
-  vsub(v) { const dir = ["itin", "prenot", "mappa"].indexOf(v) >= ["itin", "prenot", "mappa"].indexOf(vsub) ? 1 : -1; vt(() => { vsub = v; msg = ""; render(); cascata(); }, dir); },
+  apriGiorno(v) { vt(() => { g = +v; vsub = "itin"; msg = ""; render(); cascata(); }, 1); },
+  vsub(v) { const ord = ["itin", "spost", "prenot", "appr", "mappa"], dir = ord.indexOf(v) >= ord.indexOf(vsub) ? 1 : -1; vt(() => { vsub = v; msg = ""; render(); cascata(); }, dir); },
   giorno(v) { const dir = +v >= g ? 1 : -1; vt(() => { g = +v; render(); annunciaGiorno(); }, dir); },
   sub(v) { const ordine = ["valigia", "cambio", "frasi", "sistema"], dir = ordine.indexOf(v) >= ordine.indexOf(sub) ? 1 : -1; vt(() => { sub = v; msg = ""; render(); cascata(); }, dir); },
   modSpesa(v) { edit = { k: "spese", id: v }; scrollTo(0, 0); render("#s-desc"); },

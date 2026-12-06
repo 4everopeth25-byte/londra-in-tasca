@@ -269,3 +269,19 @@ html.vetro .popup::backdrop{background:rgba(5,10,18,.5);-webkit-backdrop-filter:
 html.vetro .toast{background:var(--vt-bg),rgba(16,36,58,.78);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--vt-bordo);box-shadow:var(--vt-luce),0 14px 36px rgba(0,0,0,.5);border-radius:26px}
 @media (prefers-reduced-transparency:reduce){html.vetro .dock,html.vetro .chip,html.vetro .giorno,html.vetro .btn,html.vetro a.map,html.vetro details.scheda.nuova,html.vetro .popup,html.vetro .toast{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--carta2)}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html.vetro .dock,html.vetro .popup,html.vetro .toast{background:var(--carta2)}}
+
+/* Viaggio: Spostamenti e Idee approvate (06/12/2026) */
+.sposta .corse{list-style:none;margin:14px 0 6px;padding:0;display:grid;gap:10px}
+.corsa{border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 14px;background:rgba(255,255,255,.04)}
+.corsa .c-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.corsa .c-ora{font-family:var(--serif,inherit);font-size:1.5rem;line-height:1.1;color:var(--ambra)}
+.corsa .c-da{color:inherit;opacity:.72;font-size:.85rem}
+.corsa .c-righe{margin:6px 0 0;display:grid;gap:3px}
+.corsa .c-righe div{display:flex;justify-content:space-between;gap:12px;font-size:.95rem}
+.corsa .c-righe dt{opacity:.78}.corsa .c-righe dd{margin:0;font-weight:600;text-align:right}
+.et.t-ok{border-color:#7fd3a9;color:#7fd3a9;background:rgba(63,157,115,.18)}
+.et.t-no{border-color:#f0a6a6;color:#f0a6a6;background:rgba(200,80,80,.14)}
+.idea-app .dove{font-weight:600}
+.idea-app.st-in,.idea-app.st-gia{border-left:4px solid #7fd3a9}
+.idea-app.st-esclusa{opacity:.72;border-left:4px dashed #f0a6a6}
+.idea-app.st-no{border-left:4px dashed var(--ambra)}
