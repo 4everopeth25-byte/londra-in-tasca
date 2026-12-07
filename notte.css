@@ -296,3 +296,19 @@ html.vetro .toast{background:var(--vt-bg),rgba(16,36,58,.78);-webkit-backdrop-fi
 .mdlg .riga{margin-top:12px}.mdlg textarea{resize:vertical;min-height:84px}
 html .mdlg,html.vetro .mdlg{background:#10203a !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:1px solid var(--linea)}
 .mdlg::backdrop{background:rgba(3,8,16,.78)}
+
+/* storia e curiosità (lit-53) */
+.stor{padding:0}
+.stor>summary{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:14px 16px;cursor:pointer;min-height:44px;list-style:none}
+.stor>summary::-webkit-details-marker{display:none}
+.stor>summary::after{content:"+";margin-left:auto;font-size:1.3em;color:var(--ambra)}
+.stor[open]>summary::after{content:"\2212"}
+.stor>:not(summary){margin-left:16px;margin-right:16px}
+.stor>.riga{margin-bottom:12px}
+.stor{scroll-margin-top:12px}
+.st-h{font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;margin:14px 16px 4px;opacity:.8}
+.st-li{margin:4px 16px 4px 32px;padding:0}
+.st-li li{margin:4px 0}
+.st-f{font-size:.78rem;margin-bottom:12px}
+.st-li li{color:var(--muto);font-size:.875rem;font-weight:400}
+.stor>summary::after{font-size:1.5rem;line-height:1;font-family:var(--sans)}

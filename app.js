@@ -94,7 +94,7 @@ const gruppo = () => (S.riserv && Array.isArray(S.riserv.gruppo) && S.riserv.gru
 const oggiIso = (n = new Date()) => `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
 const giornoIniziale = () => { const i = TRIP.giorni.findIndex(d => d.iso === oggiIso()); return i < 0 ? 0 : i; };
 
-let tab = "oggi", g = giornoIniziale(), vsub = "itin", sub = "valigia", msg = "", msgTipo = "", edit = null;
+let tab = "oggi", g = giornoIniziale(), vsub = "itin", nsub = "prop", stoAp = null, sub = "valigia", msg = "", msgTipo = "", edit = null;
 
 /* ---------- link e Google Maps ---------- */
 const primoLink = s => { const m = /https?:\/\/[^\s<>"']+/i.exec(String(s || "")); return m ? m[0].replace(/[.,;)]+$/, "") : ""; };
@@ -433,9 +433,26 @@ function vistaApprovate() {
   }).join("");
 }
 const NAT_CAT = [["fare", "Cose da fare"], ["pub", "Pub"], ["storia", "Storia"], ["natale", "Particolarità natalizie"]];
+const storiaDi = t => (TRIP.storia || []).find(e => e.m.includes(t.o || t.nome));
+function vistaStoria() {
+  const L = TRIP.storia || [], hd = (i) => `<h2 class="vt2">${esc(TRIP.giorni[i].data)}</h2>`;
+  const li = a => `<ul class="st-li">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  return `<p class="mute">Che cosa rappresentano i luoghi dell'itinerario, un po' di storia, curiosità e cose da sapere mentre guardi. Fatti principali da Wikipedia (licenza CC BY-SA 4.0), riscritti in italiano. Dove c'è [S] il dato viene da conoscenza generale e va controllato.</p>` + TRIP.giorni.map((_, gi) => {
+    const r = L.filter(x => x.g === gi); if (!r.length) return "";
+    return hd(gi) + r.map(x => `<details class="scheda stor" id="st-${x.k}"${stoAp === x.k ? " open" : ""}><summary><span class="nome">${esc(x.n)}</span><span class="et">${esc(x.t)}</span></summary>
+      <div class="desc">${esc(x.c)}</div>
+      <h3 class="st-h">Storia</h3><div class="desc">${esc(x.s)}</div>
+      <h3 class="st-h">Curiosità</h3>${li(x.u)}
+      <h3 class="st-h">Da guardare e da sapere</h3>${li(x.v)}
+      <div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl([x.q], "walking")}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.n)}, si apre in una nuova scheda</span></a><button class="btn" data-az="natGiorno" data-v="${gi}">Apri il giorno<span class="vh"> di ${esc(x.n)}</span></button></div>
+      <div class="mute st-f">Fonte: ${esc(x.f)}</div></details>`).join("");
+  }).join("");
+}
 function vistaNatale() {
   const L = TRIP.natale || [];
-  return `<h1 class="vt">Natale a Londra</h1><p class="mute">Proposte tratte da Londonist, non ancora nell'itinerario. Gli orari del 24-26 sono da verificare, dove c'è [S]. Il tasto «Apri il giorno» mostra la tappa a cui si collegano.</p>` + NAT_CAT.map(([k, tit]) => {
+  const chips = `<div class="chips" role="group" aria-label="Sezione Natale">${[["prop", "Proposte"], ["stor", "Storia e curiosità"]].map(([v, l]) => `<button class="chip" data-az="nsub" data-v="${v}" aria-pressed="${nsub === v}">${l}</button>`).join("")}</div>`;
+  if (nsub === "stor") return `<h1 class="vt">Storia e curiosità</h1>${chips}${vistaStoria()}`;
+  return `<h1 class="vt">Natale a Londra</h1>${chips}<p class="mute">Proposte tratte da Londonist, non ancora nell'itinerario. Gli orari del 24-26 sono da verificare, dove c'è [S]. Il tasto «Apri il giorno» mostra la tappa a cui si collegano.</p>` + NAT_CAT.map(([k, tit]) => {
     const r = L.filter(x => x.c === k); if (!r.length) return "";
     return `<h2 class="vt2">${tit}</h2>` + r.map(x => `<article class="scheda"><div class="nome">${esc(x.n)}<span class="et">${esc(x.t)}</span></div><div class="desc">${esc(x.d)}</div><div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl([x.q], "walking")}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.n)}, si apre in una nuova scheda</span></a>${x.g != null ? `<button class="btn" data-az="natGiorno" data-v="${x.g}">Apri il giorno<span class="vh"> di ${esc(x.n)}</span></button>` : ""}</div></article>`).join("");
   }).join("");
@@ -468,6 +485,7 @@ function vistaItinerario(chips) {
     return `<li data-i="${i}"><div class="quando${ha ? "" : " testo"}">${esc(t.ora || "")}</div><div class="scheda${t.idea ? " idea-auto" : ""}"><div class="nome">${esc(t.nome)}${t.idea ? `<span class="et">Idea approvata</span>` : ""}</div>
     ${t.desc ? `<div class="desc">${esc(t.desc)}</div>` : ""}
     <div class="riga">${t.costo ? `<span class="pill">${esc(t.costo)}</span>` : ""}${t.q ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(t)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(t.nome)}, si apre in una nuova scheda</span></a>` : ""}${come}</div>
+    ${(e => e ? `<div class="riga"><button class="btn" data-az="storia" data-v="${e.k}">${ic("star", 18)}Storia e curiosità<span class="vh"> su ${esc(t.nome)}</span></button></div>` : "")(storiaDi(t))}
     ${vicinoHtml(t)}
     ${typeof Mod !== "undefined" ? Mod.pulsante(g, t) : ""}
     <details class="nota-t"${nt ? " open" : ""}><summary>${nt ? "Nota personale" : "Aggiungi nota"}</summary>
@@ -902,6 +920,8 @@ const azioni = {
     azioni.tab(t);
   },
   natGiorno(v) { vt(() => { tab = "viaggio"; g = +v; vsub = "itin"; msg = ""; scrollTo(0, 0); render(); cascata(); }, 1); },
+  nsub(v) { vt(() => { nsub = v; stoAp = null; msg = ""; render(); cascata(); }, v === "stor" ? 1 : -1); },
+  storia(v) { vt(() => { tab = "natale"; nsub = "stor"; stoAp = v; msg = ""; render(); cascata(); const el = document.getElementById("st-" + v); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } else scrollTo(0, 0); }, 1); },
   apriGiorno(v) { vt(() => { g = +v; vsub = "itin"; msg = ""; render(); cascata(); }, 1); },
   vsub(v) { const ord = ["itin", "spost", "prenot", "appr", "mappa"], dir = ord.indexOf(v) >= ord.indexOf(vsub) ? 1 : -1; vt(() => { vsub = v; msg = ""; render(); cascata(); }, dir); },
   giorno(v) { const dir = +v >= g ? 1 : -1; vt(() => { g = +v; render(); annunciaGiorno(); }, dir); },
