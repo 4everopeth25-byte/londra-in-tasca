@@ -52,12 +52,13 @@ const ICONE = {
 const ic = (n, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONE[n]}</svg>`;
 
 /* ---------- stato ---------- */
-const vuoto = () => ({ me: "", idee: [], spese: [], fatti: {}, note: {}, cambio: 0, cambioQ: 0, cambioData: "", val: {}, profili: {}, valP: "", mov: "auto", riserv: null, finestre: {}, salutoGiorno: "", contoVisto: {}, valigiaOk: {}, dep: {}, vetro: true });
+const vuoto = () => ({ me: "", idee: [], spese: [], fatti: {}, note: {}, cambio: 0, cambioQ: 0, cambioData: "", val: {}, profili: {}, valP: "", mov: "auto", riserv: null, finestre: {}, salutoGiorno: "", contoVisto: {}, valigiaOk: {}, dep: {}, vetro: true, pb: {} });
 const ID_OK = /^[A-Za-z0-9_-]{1,40}$/;
 const nomeOk = p => typeof p === "string" && p.trim() !== "" && p.length <= 40 && !/^(__proto__|constructor|prototype)$/.test(p);
 const mappa = (o, ok) => { const r = {}; if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o).slice(0, 600)) if (k.length <= 80 && k !== "__proto__" && ok(v)) r[k] = v; return r; };
 const pulisciMappe = x => {
   for (const k of ["finestre", "contoVisto", "valigiaOk", "dep"]) x[k] = mappa(x[k], v => v === true);
+  x.pb = mappa(x.pb, v => v === "si" || v === "no");
   if (typeof x.salutoGiorno !== "string") x.salutoGiorno = "";
   x.profili = mappa(x.profili, v => v === "uomo" || v === "donna"); x.fatti = mappa(x.fatti, v => typeof v === "boolean");
   x.note = mappa(x.note, v => v && typeof v.t === "string"); x.val = mappa(x.val, v => v && typeof v === "object" && !Array.isArray(v));
@@ -232,10 +233,31 @@ function collocaIdee(lista) {
   return out;
 }
 const CATSCELTA = { ristoranti: "dove mangiare", locali: "quale locale", esperienze: "quale esperienza", attrazioni: "quale attrazione", musei: "quale museo", shopping: "dove fare shopping", parchi: "quale parco", altro: "quale idea" };
+/* piano B con la pioggia: se la previsione dà pioggia e l'utente conferma (S.pb[iso] = "si"), le tappe cambiano secondo d.pioggia in dati.js */
+const piove = m => !!m && (m.p >= 60 || [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(m.c));
+function applicaPioggia(d, gi) {
+  const p = d.pioggia; if (!p || S.pb[d.iso] !== "si") return d.base.slice();
+  const ch = t => t.o || t.nome;
+  let r = d.base.map((t, i) => ({ ...t, k: t.k || `${gi}-${i}` }));
+  r = r.filter(t => !(p.togli || []).includes(ch(t)));
+  r.forEach(t => { const m = p.mod && p.mod[ch(t)]; if (m) Object.assign(t, m, { pb: true }); });
+  (p.aggiungi || []).forEach((a, j) => { const i = r.findIndex(t => ch(t) === a.dopo), { dopo, ...n } = a; r.splice(i < 0 ? r.length : i + 1, 0, { ...n, pb: true, k: `pb-${gi}-${j}` }); });
+  return r;
+}
+function bannerPioggia(d) {
+  const m = meteo.g[d.iso], st = S.pb[d.iso]; if (!m || !d.pianoB) return "";
+  const pv = piove(m), p = d.pioggia;
+  if (st === "si") return `<div class="scheda pioggia on"><div class="nome">Piano B attivo<span class="et">Pioggia</span></div><div class="desc">${pv ? `Prevista pioggia, ${m.p}%.` : `Ora la previsione è asciutta, ${m.p}%.`} L'itinerario di questo giorno è quello per la pioggia: le tappe cambiate sono segnate.</div><div class="riga"><button class="btn" data-az="pb" data-v="${d.iso}|no">Torna al piano normale</button></div></div>`;
+  if (!pv) return "";
+  if (!p) return `<div class="scheda pioggia"><div class="nome">Prevista pioggia<span class="et">${m.p}%</span></div><div class="desc">${esc(d.pianoB)}</div></div>`;
+  const cambi = [(p.togli || []).length ? `Toglie: ${p.togli.join(", ")}.` : "", Object.keys(p.mod || {}).length ? `Cambia: ${Object.values(p.mod).map(x => x.nome).join(", ")}.` : "", (p.aggiungi || []).length ? `Aggiunge: ${p.aggiungi.map(x => x.nome).join(", ")}.` : ""].filter(Boolean).join(" ");
+  if (st === "no") return `<div class="scheda pioggia"><div class="nome">Prevista pioggia<span class="et">${m.p}%</span></div><div class="desc">Hai lasciato il piano normale.</div><div class="riga"><button class="btn" data-az="pb" data-v="${d.iso}|si">Applica il piano B</button></div></div>`;
+  return `<div class="scheda pioggia"><div class="nome">Prevista pioggia<span class="et">${m.p}%</span></div><div class="desc">${esc(codiceMeteo(m.c))}, ${m.p}% di probabilità. Applico il piano B a questo giorno? ${esc(cambi)}</div><div class="riga"><button class="btn pri" data-az="pb" data-v="${d.iso}|si">Applica il piano B</button><button class="btn" data-az="pb" data-v="${d.iso}|no">Lascia com'è</button></div></div>`;
+}
 function ricomponi() {
   const col = collocaIdee(typeof Sond !== "undefined" ? Sond.approvate() : []);
   TRIP.giorni.forEach((d, gi) => {
-    const r = d.base.slice();
+    const r = applicaPioggia(d, gi);
     col[gi].sort((x, y) => orario(x.ora) - orario(y.ora)).forEach(t => { const o = orario(t.ora), k = r.findIndex(x => orario(x.ora) != null && orario(x.ora) > o); if (k < 0) r.push(t); else r.splice(k, 0, t); });
     const gr = {}; r.forEach(t => { if (t.alt) (gr[t.alt] = gr[t.alt] || []).push(t); });
     const dati = new Set();
@@ -347,7 +369,43 @@ function avvento() {
   return `<div class="avvento" role="group" aria-label="Finestre del viaggio">${porte}</div><p class="avvento-info mute piccolo">${esc(info)}</p>`;
 }
 
+/* pulsanti Uber e Bolt per le tappe in taxi: destinazione già impostata, partenza dalla posizione del telefono (Bolt: collegamento non ufficiale, [S]) */
+const taxiT = t => /^(taxi|uber)\b/i.test(t.nome) && (t.casa || t.ll);
+function taxiHtml(t) {
+  if (!taxiT(t)) return "";
+  const c = t.casa && TRIP.alloggio.ll ? TRIP.alloggio.ll : t.ll, n = t.casa ? "Alloggio, 77 Caledonian Road" : (t.q || t.nome).split(",")[0], e = encodeURIComponent;
+  const uber = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff%5Bnickname%5D=${e(n)}&dropoff%5Blatitude%5D=${c[0]}&dropoff%5Blongitude%5D=${c[1]}`;
+  const bq = `dropoff_latitude=${c[0]}&dropoff_longitude=${c[1]}&dropoff_title=${e(n)}`;
+  const bolt = /Android/i.test(navigator.userAgent) ? `intent://action/bookaride?${bq}#Intent;scheme=bolt;package=ee.mtakso.client;S.browser_fallback_url=${e("https://bolt.eu/en-gb/cities/london/")};end` : `bolt://action/bookaride?${bq}`;
+  return `<a class="btn taxi" href="${esc(uber)}" target="_blank" rel="noopener">Uber<span class="vh"> verso ${esc(n)}, apre l'app</span></a><a class="btn taxi" href="${esc(bolt)}">Bolt<span class="vh"> verso ${esc(n)}, apre l'app</span></a>`;
+}
+/* modalità Ora: schermata unica con la tappa in corso, la prossima, come arrivare e taxi */
+let oraIdx = null, oraGiorno = null, wake = null;
+const oraModo = () => { try { return sessionStorage.getItem("lit-ora") === "1"; } catch { return false; } };
+async function tieniAcceso() { try { if (oraModo() && navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch { /* ok */ } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tieniAcceso(); });
+function vistaOra() {
+  const st = statoOggi(), gi = st ? st.g : g, d = TRIP.giorni[gi], n = new Date();
+  if (oraGiorno !== gi) { oraGiorno = gi; oraIdx = null; }
+  const auto = st ? (st.cur >= 0 ? st.cur : Math.max(0, st.next)) : 0, i = Math.min(Math.max(oraIdx == null ? auto : oraIdx, 0), d.tappe.length - 1);
+  const t = d.tappe[i], nx = d.tappe[i + 1], prec = d.tappe.slice(0, i).reverse().find(x => x.q), min = n.getHours() * 60 + n.getMinutes();
+  const brevi = x => ((x.desc || "").length > 260 ? x.desc.slice(0, 257).trimEnd() + "…" : (x.desc || ""));
+  const mp = (x, cls) => (x.q || x.casa ? `<a class="map ${cls}" target="_blank" rel="noopener" href="${mapsUrl([qt(x)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.nome)}, si apre in una nuova scheda</span></a>` : "");
+  const come = (a, b) => (a && b && b.q && qt(a) !== qt(b) ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(a), qt(b)], b.mezzo || d.mezzo)}">${ic("compass", 18)}Come arrivare<span class="vh"> a ${esc(b.nome)}, si apre in una nuova scheda</span></a>` : "");
+  const sb = storiaDi(t);
+  let tra = "";
+  if (nx && orario(nx.ora) != null && st && st.g === gi) { const df = orario(nx.ora) - min; tra = df >= 0 ? `Alle ${nx.ora.replace("~", "")}, tra ${Math.floor(df / 60) ? Math.floor(df / 60) + " h " : ""}${df % 60} min.` : `Prevista alle ${nx.ora.replace("~", "")}, ${-df} min fa.`; }
+  else if (nx) tra = nx.ora ? `Alle ${nx.ora.replace("~", "")}.` : "";
+  return `<header class="fascia ora-testa"><p class="occhiello">${esc(d.data)} · tappa ${i + 1} di ${d.tappe.length}</p><h1 class="ora-h">${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}</h1><p>${st ? esc(d.titolo) : `Fuori dai giorni del viaggio: mostro il giorno ${gi + 1}.`}</p></header>
+    <div class="scheda acceso ora-card"><div class="nome">${esc(t.nome)}<span class="et">${esc(t.ora || "ora")}</span></div><div class="desc">${esc(brevi(t))}</div>
+      <div class="riga">${mp(t, "pri")}${come(prec, t)}${taxiHtml(t)}${sb ? `<button class="btn" data-az="storia" data-v="${sb.k}">Storia e curiosità</button>` : ""}</div></div>
+    ${nx ? `<div class="scheda tratt"><div class="nome">Poi: ${esc(nx.nome)}</div><div class="desc">${esc(tra)} ${esc(brevi(nx).slice(0, 120))}</div><div class="riga">${come(t.q ? t : prec, nx)}${taxiHtml(nx)}</div></div>` : `<div class="scheda tratt"><div class="desc">Ultima tappa del giorno.</div></div>`}
+    ${bannerPioggia(d)}${cartaMeteo(d)}
+    <div class="riga ora-nav"><button class="btn" data-az="oraNav" data-v="-1">Indietro</button><button class="btn pri" data-az="oraNav" data-v="1">Fatto, avanti</button>${oraIdx != null && st ? `<button class="btn" data-az="oraNav" data-v="0">Torna all'orario</button>` : ""}</div>
+    <div class="riga"><a class="map" target="_blank" rel="noopener" href="${URL_ACQUA}">${ic("pin", 18)}Acqua gratis vicino<span class="vh">, si apre in una nuova scheda</span></a><button class="btn" data-az="oraOff">Esci dalla modalità Ora</button></div>`;
+}
 function vistaOggi() {
+  if (oraModo()) return vistaOra();
   let prima = false; try { prima = !sessionStorage.getItem("lit-luci"); if (prima) sessionStorage.setItem("lit-luci", "1"); } catch { /* ok */ }
   const ora = new Date(), st = statoOggi(), partenza = new Date(TRIP.partenza), ng = TRIP.giorni.length;
   let titolo, sotto;
@@ -368,7 +426,7 @@ function vistaOggi() {
   const dv = daVotare(), tot = saldi().tot, vs = S.valP ? statoValigia(S.valP) : null;
   const voce = (icona, t, sub, v, az, extra = "") => `<button class="voce" data-az="vai" data-v="${az}">${ic(icona, 22)}<span class="t"><b>${t}</b><span>${sub}</span></span><span class="v${extra}">${v}</span></button>`;
   return `<header class="fascia luminosa">${luci(prima)}<p class="occhiello">${esc(occhiello)}</p><h1>${esc(titolo)}</h1><p>${esc(sotto)}</p></header>
-    ${bannerSync()}${inCorso}${prossima}${st ? cartaMeteo(giorno) : ""}
+    ${bannerSync()}<div class="scheda ora-entra"><div class="nome">Modalità Ora</div><div class="desc">Una sola schermata: dove sei, cosa viene dopo, come arrivare, taxi.</div><div class="riga"><button class="btn pri" data-az="oraOn">Apri la modalità Ora</button></div></div>${inCorso}${prossima}${st ? cartaMeteo(giorno) + bannerPioggia(giorno) : ""}
     <h2 class="h-sez">Le finestre del viaggio</h2>
     ${avvento()}
     ${presto().length ? `<h2 class="h-sez">Da fare presto</h2><div class="elenco">${presto().map(p => voce("cal", esc(p.t), esc(p.etichetta) + (p.data < oggiIso() ? ", scaduta" : ""), "", "viaggio:prenot")).join("")}</div>` : ""}
@@ -484,7 +542,7 @@ function vistaItinerario(chips) {
     const prec = t.q ? d.tappe.slice(0, i).reverse().find(x => x.q) : null, come = prec && qt(prec) !== qt(t) ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(prec), qt(t)], t.mezzo || d.mezzo)}">${ic("compass", 18)}Come arrivare<span class="vh"> a ${esc(t.nome)} da ${esc(prec.nome)}, si apre in una nuova scheda</span></a>` : "";
     return `<li data-i="${i}"><div class="quando${ha ? "" : " testo"}">${esc(t.ora || "")}</div><div class="scheda${t.idea ? " idea-auto" : ""}"><div class="nome">${esc(t.nome)}${t.idea ? `<span class="et">Idea approvata</span>` : ""}</div>
     ${t.desc ? `<div class="desc">${esc(t.desc)}</div>` : ""}
-    <div class="riga">${t.costo ? `<span class="pill">${esc(t.costo)}</span>` : ""}${t.q ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(t)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(t.nome)}, si apre in una nuova scheda</span></a>` : ""}${come}</div>
+    <div class="riga">${t.costo ? `<span class="pill">${esc(t.costo)}</span>` : ""}${t.q ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(t)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(t.nome)}, si apre in una nuova scheda</span></a>` : ""}${come}${taxiHtml(t)}</div>
     ${(e => e ? `<div class="riga"><button class="btn" data-az="storia" data-v="${e.k}">${ic("star", 18)}Storia e curiosità<span class="vh"> su ${esc(t.nome)}</span></button></div>` : "")(storiaDi(t))}
     ${vicinoHtml(t)}
     ${typeof Mod !== "undefined" ? Mod.pulsante(g, t) : ""}
@@ -500,7 +558,7 @@ function vistaItinerario(chips) {
     <div class="rail" role="group" aria-label="Giorni del viaggio">${rail}</div>
     <div id="adesso" hidden></div>
     ${voloTappe(d).length >= 2 ? `<div class="scheda volo-inv"><div class="nome">Il percorso in volo</div><div class="desc">Guarda dall'alto le ${voloTappe(d).length} tappe di oggi, in 3D, una dopo l'altra. Cambia da solo se cambia l'itinerario, anche con le idee approvate. Funziona senza rete.</div><div class="riga"><button class="btn pri" data-az="volo" data-v="${g}">${ic("compass", 18)}Guarda il percorso</button></div></div>` : ""}
-    ${cartaMeteo(d)}
+    ${cartaMeteo(d)}${bannerPioggia(d)}
     ${(d.tutte || []).some(t => t.idea) ? `<p class="legenda-idee"><span class="punto-idea" aria-hidden="true"></span>Le schede verdi sono idee approvate dal gruppo, messe qui da sole nel giorno e nell'ora più adatti.</p>` : ""}
     <ol class="tl">${tappe}</ol>
     ${d.pianoB ? `<details class="scheda nuova"><summary>Piano B se piove</summary><div class="desc">${esc(d.pianoB)}</div></details>` : ""}
@@ -592,10 +650,19 @@ function vistaSpese() {
 
 /* altro */
 function vistaAltro() {
-  const seg = [["valigia", "Valigia"], ["cambio", "Cambio"], ["frasi", "Frasi"], ["sistema", "Sistema"]]
+  const seg = [["valigia", "Valigia"], ["cambio", "Cambio"], ["frasi", "Frasi"], ["acqua", "Acqua"], ["sistema", "Sistema"]]
     .map(([v, l]) => `<button class="chip" data-az="sub" data-v="${v}" aria-pressed="${sub === v}">${l}</button>`).join("");
-  const corpo = { valigia: vistaValigia, cambio: vistaCambio, frasi: vistaFrasi, sistema: vistaSistema }[sub]();
-  return `<h1 class="vt">${{ valigia: "Valigia", cambio: "Cambio", frasi: "Frasi utili", sistema: "Sistema" }[sub]}</h1>${avviso()}<div class="chips avvolgi" role="group" aria-label="Sezione di Altro">${seg}</div><div class="pila">${corpo}</div>`;
+  const corpo = { valigia: vistaValigia, cambio: vistaCambio, frasi: vistaFrasi, acqua: vistaAcqua, sistema: vistaSistema }[sub]();
+  return `<h1 class="vt">${{ valigia: "Valigia", cambio: "Cambio", frasi: "Frasi utili", acqua: "Acqua gratis", sistema: "Sistema" }[sub]}</h1>${avviso()}<div class="chips avvolgi" role="group" aria-label="Sezione di Altro">${seg}</div><div class="pila">${corpo}</div>`;
+}
+const URL_ACQUA = "https://londonforcheap.co.uk/tools/london-water-refill-finder/";
+function vistaAcqua() {
+  const l = (u, t) => `<a class="map" target="_blank" rel="noopener" href="${u}">${ic("pin", 18)}${t}<span class="vh">, si apre in una nuova scheda</span></a>`;
+  return `<div class="scheda"><div class="nome">Dove trovare l'acqua del rubinetto gratis</div><div class="desc">L'acqua del rubinetto a Londra si beve. Porta una borraccia e riempila: costa zero e a Natale quasi tutto è chiuso.</div></div>
+  <div class="scheda"><div class="nome">Mappe delle fontanelle</div><div class="desc">Il sito London for Cheap mappa più di 560 fontanelle e punti di ricarica a Londra, dal più vicino, con il tempo a piedi (dati OpenStreetMap, letti il 07/12). Possono essere spenti o chiusi: guarda che l'erogatore sia pulito.</div>
+    <div class="riga">${l(URL_ACQUA, "Acqua vicino a me")}${l("https://www.refill.org.uk/", "App Refill (negozi e bar)")}${l("https://trailtap.co.uk/england/greater-london", "Elenco TrailTap")}${l("https://www.google.com/maps/search/drinking+water+fountain", "Cerca su Google Maps")}</div></div>
+  <div class="scheda"><div class="nome">Nei locali</div><div class="desc">Nei pub e nei ristoranti con licenza per gli alcolici si può chiedere «tap water, please» e non si paga [S, regola inglese delle licenze]. Nei caffè basta chiedere con gentilezza. Non serve ordinare acqua in bottiglia.</div></div>
+  <div class="scheda"><div class="nome">Lungo il percorso</div><div class="desc">I grandi parchi (St James's Park, Hyde Park, Kensington Gardens) e molte piazze e musei hanno fontanelle [S]: il Natural History Museum e la National Gallery, il 27, hanno punti per riempire la borraccia [S]. Il 25 niente aperto: parti con la borraccia piena e riempila dove cena e pranzo.</div></div>`;
 }
 function vistaValigia() {
   const ps = persone(), gg = TRIP.giorni.length, nn = gg - 1;
@@ -920,6 +987,10 @@ const azioni = {
     azioni.tab(t);
   },
   natGiorno(v) { vt(() => { tab = "viaggio"; g = +v; vsub = "itin"; msg = ""; scrollTo(0, 0); render(); cascata(); }, 1); },
+  pb(v) { const [iso, x] = v.split("|"); if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || (x !== "si" && x !== "no")) return; S.pb[iso] = x; salva(); ricomponi(); msg = ""; render(); },
+  oraOn() { try { sessionStorage.setItem("lit-ora", "1"); } catch { /* ok */ } oraIdx = null; tieniAcceso(); tab = "oggi"; scrollTo(0, 0); render(); },
+  oraOff() { try { sessionStorage.removeItem("lit-ora"); } catch { /* ok */ } if (wake) { wake.release().catch(() => {}); wake = null; } render(); },
+  oraNav(v) { const st = statoOggi(), gi = st ? st.g : g, d = TRIP.giorni[gi], auto = st ? (st.cur >= 0 ? st.cur : Math.max(0, st.next)) : 0, cur = oraIdx == null ? auto : oraIdx; oraIdx = +v === 0 ? null : Math.min(Math.max(cur + +v, 0), d.tappe.length - 1); render(); },
   nsub(v) { vt(() => { nsub = v; stoAp = null; msg = ""; render(); cascata(); }, v === "stor" ? 1 : -1); },
   storia(v) { vt(() => { tab = "natale"; nsub = "stor"; stoAp = v; msg = ""; render(); cascata(); const el = document.getElementById("st-" + v); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } else scrollTo(0, 0); }, 1); },
   apriGiorno(v) { vt(() => { g = +v; vsub = "itin"; msg = ""; render(); cascata(); }, 1); },

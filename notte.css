@@ -312,3 +312,13 @@ html .mdlg,html.vetro .mdlg{background:#10203a !important;-webkit-backdrop-filte
 .st-f{font-size:.78rem;margin-bottom:12px}
 .st-li li{color:var(--muto);font-size:.875rem;font-weight:400}
 .stor>summary::after{font-size:1.5rem;line-height:1;font-family:var(--sans)}
+
+/* modalità Ora, taxi, piano B pioggia (lit-54) */
+.ora-h{font:600 3.4rem/1 var(--sans);letter-spacing:.02em;margin:4px 0}
+.ora-card .nome{font-size:1.5rem}
+.ora-card .desc{font-size:1rem}
+.ora-nav .btn{flex:1;min-height:52px;font-size:1.05rem}
+.btn.taxi{min-height:44px;text-decoration:none}
+.scheda.pioggia{border-left:4px solid #6fb3ff}
+.scheda.pioggia.on{border-left-color:var(--ambra)}
+.scheda.ora-entra{margin-top:8px}
