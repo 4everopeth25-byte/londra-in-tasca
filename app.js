@@ -109,6 +109,8 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } ca
 const luogo = x => encodeURIComponent(/Luton|Stansted|London|Londra/.test(x) ? x : x + ", London");
 const casaQ = () => (S.riserv && S.riserv.alloggio && S.riserv.alloggio.indirizzo) || TRIP.alloggio.q;
 const qt = t => (t.casa && casaQ()) || t.q;
+/* tappa precedente con indirizzo; per la prima del giorno si parte dall'alloggio (il 23 si arriva dall'aeroporto) */
+const precDi = (d, i) => d.tappe.slice(0, i).reverse().find(x => x.q) || (d.iso === "2026-12-23" ? null : { nome: "Alloggio", casa: true, q: TRIP.alloggio.q });
 function mapsUrl(qs, modo) {
   const q = qs.filter(Boolean);
   if (!q.length) return "";
@@ -274,7 +276,7 @@ function ricomponi() {
   });
 }
 function gruppoHtml(t, i, d) {
-  const gr = d.gruppi[t.alt] || [t], att = gr.filter(x => !S.dep[x.k]), deciso = att.length === 1, prec = d.tappe.slice(0, i).reverse().find(x => x.q);
+  const gr = d.gruppi[t.alt] || [t], att = gr.filter(x => !S.dep[x.k]), deciso = att.length === 1, prec = precDi(d, i);
   const ops = gr.map(x => {
     const off = !!S.dep[x.k], sc = deciso && !off, brevi = (x.desc || "").length > 150 ? x.desc.slice(0, 147).trimEnd() + "…" : (x.desc || "");
     const mp = x.q ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(x)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.nome)}, si apre in una nuova scheda</span></a>` : "";
@@ -388,7 +390,7 @@ function vistaOra() {
   const st = statoOggi(), gi = st ? st.g : g, d = TRIP.giorni[gi], n = new Date();
   if (oraGiorno !== gi) { oraGiorno = gi; oraIdx = null; }
   const auto = st ? (st.cur >= 0 ? st.cur : Math.max(0, st.next)) : 0, i = Math.min(Math.max(oraIdx == null ? auto : oraIdx, 0), d.tappe.length - 1);
-  const t = d.tappe[i], nx = d.tappe[i + 1], prec = d.tappe.slice(0, i).reverse().find(x => x.q), min = n.getHours() * 60 + n.getMinutes();
+  const t = d.tappe[i], nx = d.tappe[i + 1], prec = precDi(d, i), min = n.getHours() * 60 + n.getMinutes();
   const brevi = x => ((x.desc || "").length > 260 ? x.desc.slice(0, 257).trimEnd() + "…" : (x.desc || ""));
   const mp = (x, cls) => (x.q || x.casa ? `<a class="map ${cls}" target="_blank" rel="noopener" href="${mapsUrl([qt(x)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.nome)}, si apre in una nuova scheda</span></a>` : "");
   const come = (a, b) => (a && b && b.q && qt(a) !== qt(b) ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(a), qt(b)], b.mezzo || d.mezzo)}">${ic("compass", 18)}Come arrivare<span class="vh"> a ${esc(b.nome)}, si apre in una nuova scheda</span></a>` : "");
@@ -400,9 +402,9 @@ function vistaOra() {
     <div class="scheda acceso ora-card"><div class="nome">${esc(t.nome)}<span class="et">${esc(t.ora || "ora")}</span></div><div class="desc">${esc(brevi(t))}</div>
       <div class="riga">${mp(t, "pri")}${come(prec, t)}${taxiHtml(t)}${sb ? `<button class="btn" data-az="storia" data-v="${sb.k}">Storia e curiosità</button>` : ""}</div></div>
     ${nx ? `<div class="scheda tratt"><div class="nome">Poi: ${esc(nx.nome)}</div><div class="desc">${esc(tra)} ${esc(brevi(nx).slice(0, 120))}</div><div class="riga">${come(t.q ? t : prec, nx)}${taxiHtml(nx)}</div></div>` : `<div class="scheda tratt"><div class="desc">Ultima tappa del giorno.</div></div>`}
-    ${bannerPioggia(d)}${cartaMeteo(d)}
+    ${bannerPioggia(d)}${cartaMeteo(d)}${typeof Mappa !== "undefined" ? Mappa.metroHtml(d, gi, [i, i + 1]) : ""}
     <div class="riga ora-nav"><button class="btn" data-az="oraNav" data-v="-1">Indietro</button><button class="btn pri" data-az="oraNav" data-v="1">Fatto, avanti</button>${oraIdx != null && st ? `<button class="btn" data-az="oraNav" data-v="0">Torna all'orario</button>` : ""}</div>
-    <div class="riga"><a class="map" target="_blank" rel="noopener" href="${URL_ACQUA}">${ic("pin", 18)}Acqua gratis vicino<span class="vh">, si apre in una nuova scheda</span></a><button class="btn" data-az="oraOff">Esci dalla modalità Ora</button></div>`;
+    <div class="riga"><button class="btn" data-az="vai" data-v="altro:acqua">Acqua gratis vicino</button><button class="btn" data-az="oraOff">Esci dalla modalità Ora</button></div>`;
 }
 function vistaOggi() {
   if (oraModo()) return vistaOra();
@@ -539,7 +541,7 @@ function vistaItinerario(chips) {
   const tappe = d.tappe.map((t, i) => {
     if (t.alt) return gruppoHtml(t, i, d);
     const nk = t.k || `${g}-${i}`, nt = (S.note[nk] && S.note[nk].t) || "", ha = orario(t.ora) != null;
-    const prec = t.q ? d.tappe.slice(0, i).reverse().find(x => x.q) : null, come = prec && qt(prec) !== qt(t) ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(prec), qt(t)], t.mezzo || d.mezzo)}">${ic("compass", 18)}Come arrivare<span class="vh"> a ${esc(t.nome)} da ${esc(prec.nome)}, si apre in una nuova scheda</span></a>` : "";
+    const prec = t.q ? precDi(d, i) : null, come = prec && qt(prec) !== qt(t) ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(prec), qt(t)], t.mezzo || d.mezzo)}">${ic("compass", 18)}Come arrivare<span class="vh"> a ${esc(t.nome)} da ${esc(prec.nome)}, si apre in una nuova scheda</span></a>` : "";
     return `<li data-i="${i}"><div class="quando${ha ? "" : " testo"}">${esc(t.ora || "")}</div><div class="scheda${t.idea ? " idea-auto" : ""}"><div class="nome">${esc(t.nome)}${t.idea ? `<span class="et">Idea approvata</span>` : ""}</div>
     ${t.desc ? `<div class="desc">${esc(t.desc)}</div>` : ""}
     <div class="riga">${t.costo ? `<span class="pill">${esc(t.costo)}</span>` : ""}${t.q ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(t)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(t.nome)}, si apre in una nuova scheda</span></a>` : ""}${come}${taxiHtml(t)}</div>
@@ -558,7 +560,7 @@ function vistaItinerario(chips) {
     <div class="rail" role="group" aria-label="Giorni del viaggio">${rail}</div>
     <div id="adesso" hidden></div>
     ${voloTappe(d).length >= 2 ? `<div class="scheda volo-inv"><div class="nome">Il percorso in volo</div><div class="desc">Guarda dall'alto le ${voloTappe(d).length} tappe di oggi, in 3D, una dopo l'altra. Cambia da solo se cambia l'itinerario, anche con le idee approvate. Funziona senza rete.</div><div class="riga"><button class="btn pri" data-az="volo" data-v="${g}">${ic("compass", 18)}Guarda il percorso</button></div></div>` : ""}
-    ${cartaMeteo(d)}${bannerPioggia(d)}
+    ${cartaMeteo(d)}${bannerPioggia(d)}${typeof Mappa !== "undefined" ? Mappa.metroHtml(d, g) : ""}
     ${(d.tutte || []).some(t => t.idea) ? `<p class="legenda-idee"><span class="punto-idea" aria-hidden="true"></span>Le schede verdi sono idee approvate dal gruppo, messe qui da sole nel giorno e nell'ora più adatti.</p>` : ""}
     <ol class="tl">${tappe}</ol>
     ${d.pianoB ? `<details class="scheda nuova"><summary>Piano B se piove</summary><div class="desc">${esc(d.pianoB)}</div></details>` : ""}
@@ -658,7 +660,7 @@ function vistaAltro() {
 const URL_ACQUA = "https://londonforcheap.co.uk/tools/london-water-refill-finder/";
 function vistaAcqua() {
   const l = (u, t) => `<a class="map" target="_blank" rel="noopener" href="${u}">${ic("pin", 18)}${t}<span class="vh">, si apre in una nuova scheda</span></a>`;
-  return `<div class="scheda"><div class="nome">Dove trovare l'acqua del rubinetto gratis</div><div class="desc">L'acqua del rubinetto a Londra si beve. Porta una borraccia e riempila: costa zero e a Natale quasi tutto è chiuso.</div></div>
+  return `${typeof Mappa !== "undefined" ? Mappa.acquaHtml() : ""}<div class="scheda"><div class="nome">Dove trovare l'acqua del rubinetto gratis</div><div class="desc">L'acqua del rubinetto a Londra si beve. Porta una borraccia e riempila: costa zero e a Natale quasi tutto è chiuso.</div></div>
   <div class="scheda"><div class="nome">Mappe delle fontanelle</div><div class="desc">Il sito London for Cheap mappa più di 560 fontanelle e punti di ricarica a Londra, dal più vicino, con il tempo a piedi (dati OpenStreetMap, letti il 07/12). Possono essere spenti o chiusi: guarda che l'erogatore sia pulito.</div>
     <div class="riga">${l(URL_ACQUA, "Acqua vicino a me")}${l("https://www.refill.org.uk/", "App Refill (negozi e bar)")}${l("https://trailtap.co.uk/england/greater-london", "Elenco TrailTap")}${l("https://www.google.com/maps/search/drinking+water+fountain", "Cerca su Google Maps")}</div></div>
   <div class="scheda"><div class="nome">Nei locali</div><div class="desc">Nei pub e nei ristoranti con licenza per gli alcolici si può chiedere «tap water, please» e non si paga [S, regola inglese delle licenze]. Nei caffè basta chiedere con gentilezza. Non serve ordinare acqua in bottiglia.</div></div>

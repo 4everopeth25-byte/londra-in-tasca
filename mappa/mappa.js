@@ -10,6 +10,7 @@ const Mappa = (() => {
   const MB = n => (n / 1e6).toFixed(0).replace(/^0$/, "1");
   let st = { fase: "controllo", pct: 0, mb: 0, errore: "" }, ctrl = null, map = null, caricandoMappa = null, G = null, MET = null, box = null;
   let pos = null, watch = 0, permesso = "sconosciuto", seg = [], giornoM = null, da = "gps", a = "", passeggino = true, piani = [], scelto = 0, destMappa = null, marcatori = [], marcDest = null, trovando = false;
+  let ACQ = null, acqErr = false, ultimoR = 0, LS = null, metroVisto = false;
   const dentro = (b, la, lo) => lo >= b[0] && lo <= b[2] && la >= b[1] && la <= b[3];
   const hav = (la1, lo1, la2, lo2) => { const p = Math.PI / 180, x = (lo2 - lo1) * p * Math.cos((la1 + la2) / 2 * p), y = (la2 - la1) * p; return 6371000 * Math.hypot(x, y); };
   const km = m => (m >= 950 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m / 10) * 10 + " m");
@@ -17,7 +18,7 @@ const Mappa = (() => {
   const aggiorna = () => { const e = document.getElementById("mappa-stato"), p = document.getElementById("mappa-pos"); if (e) e.innerHTML = cartaStato(); if (p) p.innerHTML = cartaPosizione(); };
   const luoghi = () => {
     const l = [{ id: "casa", nome: "Alloggio", ll: TRIP.alloggio.ll }];
-    TRIP.giorni.forEach((d, i) => d.tappe.forEach((t, k) => { if (t.ll) l.push({ id: `${i}-${k}`, nome: `${t.nome}`, ll: t.ll, giorno: i, ora: t.ora }); }));
+    TRIP.giorni.forEach((d, i) => d.tappe.forEach((t, k) => { if (t.ll) l.push({ id: `${i}-${k}`, nome: `${t.nome}`, ll: t.casa ? TRIP.alloggio.ll : t.ll, giorno: i, ora: t.ora }); }));
     return l.filter(x => x.ll);
   };
   const luogo = id => (id === "mappa" ? destMappa : id === "gps" ? (pos && { nome: "La mia posizione", ll: [pos.lat, pos.lon] }) : luoghi().find(x => x.id === id));
@@ -69,11 +70,37 @@ const Mappa = (() => {
     try { const p = await navigator.permissions.query({ name: "geolocation" }); permesso = p.state; p.onchange = () => { permesso = p.state; aggiorna(); }; } catch { /* Safari: nessuna interrogazione */ }
     return permesso;
   }
+  /* fontanelle d'acqua potabile (OpenStreetMap), dentro l'app per funzionare senza rete */
+  async function caricaAcqua() {
+    if (ACQ || acqErr) return;
+    try { const j = await (await fetch("mappa/acqua.json")).json(); ACQ = Array.isArray(j[1]) ? j[1] : []; } catch { acqErr = true; }
+    rinfresca(true);
+  }
+  function rinfresca(subito) { if (tab === "altro" && sub === "acqua" && typeof libero === "function" && libero() && (subito || Date.now() - ultimoR > 8000)) { ultimoR = Date.now(); render(); } }
+  const aMinuti = d => Math.max(1, Math.round(d * 1.3 / 1.25 / 60));
+  function vicineAcqua(rif, n) { return ACQ.map((p, i) => ({ p, i, d: hav(rif[0], rif[1], p[0], p[1]) })).filter(x => !(x.p[2] & 4)).sort((x, y) => x.d - y.d).slice(0, n); }
+  function acquaHtml() {
+    if (!ACQ && !acqErr) { caricaAcqua(); return `<div class="scheda"><div class="desc" role="status">Carico le fontanelle…</div></div>`; }
+    if (acqErr) return `<div class="scheda"><div class="msg avv" role="alert">I dati delle fontanelle non sono disponibili: riapri l'app con la rete.</div></div>`;
+    const dentroLondra = pos && dentro(BB, pos.lat, pos.lon), rif = dentroLondra ? [pos.lat, pos.lon] : TRIP.alloggio.ll;
+    const intro = !navigator.geolocation ? "Questo telefono non fornisce la posizione al browser: le distanze sono dall'alloggio."
+      : permesso === "denied" ? "Il permesso per la posizione è negato: riattivalo nelle impostazioni del browser per questo sito. Le distanze sono dall'alloggio."
+      : !pos ? (trovando ? "Cerco la posizione, può servire qualche secondo all'aperto…" : "Attiva la posizione per vedere le fontanelle più vicine a te. Finché non è attiva, le distanze sono dall'alloggio.")
+      : !dentroLondra ? "Sei fuori dall'area della mappa di Londra: le distanze sono dall'alloggio."
+      : `Posizione attiva, precisione circa ${km(pos.acc || 0)}.`;
+    const lista = vicineAcqua(rif, 6).map(x => { const nome = x.p[3] ? `Fontanella, ${x.p[3]}` : "Fontanella d'acqua";
+      return `<li class="corsa"><div class="c-top"><b class="c-ora">${km(x.d)}</b><span class="c-da">circa ${aMinuti(x.d)} min a piedi</span>${x.p[2] & 1 ? `<span class="et">ricarica borracce</span>` : ""}${x.p[2] & 2 ? `<span class="et">stagionale</span>` : ""}</div><div class="desc">${esc(nome)}</div>
+        <div class="riga"><button class="btn pri" data-az="m_acqua" data-v="${x.i}">Portami lì<span class="vh"> alla fontanella a ${km(x.d)}</span></button><a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.p[0]},${x.p[1]}">${ic("pin", 18)}Google Maps<span class="vh">, si apre in una nuova scheda</span></a></div></li>`; }).join("");
+    return `<div class="scheda"><div class="nome">Fontanelle più vicine<span class="et">${ACQ.length} in zona</span></div><div class="desc" role="status">${esc(intro)} Funziona senza rete, il GPS anche (non sottoterra).</div>
+      <div class="riga">${watch ? `<button class="btn" data-az="m_pos_off">Smetti di seguirmi</button>` : `<button class="btn pri" data-az="m_pos">Usa la mia posizione</button>`}<button class="btn" data-az="m_acqua_mappa">Vedi tutte sulla mappa</button></div></div>
+      <ul class="corse">${lista}</ul>
+      <p class="mute piccolo">Dati OpenStreetMap (ODbL, 23/11/2026). Una fontanella può essere spenta o chiusa: controlla che l'erogatore sia pulito. Il percorso a piedi evita le scale e usa la rete pedonale salvata nell'app.</p>`;
+  }
   function seguiPosizione() {
     if (!navigator.geolocation) { permesso = "non-disponibile"; aggiorna(); return; }
     if (watch) return; trovando = true; aggiorna();
     watch = navigator.geolocation.watchPosition(p => {
-      trovando = false; permesso = "granted"; pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, ts: p.timestamp }; disegnaMe(); aggiorna();
+      trovando = false; permesso = "granted"; pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, ts: p.timestamp }; disegnaMe(); aggiorna(); rinfresca(); aggiornaMetro();
       if (map && !map._centrato) { map._centrato = true; if (dentro(BB, pos.lat, pos.lon)) map.easeTo({ center: [pos.lon, pos.lat], zoom: Math.max(map.getZoom(), 15) }); }
       if (piani.length && da === "gps") controllaRotta();
     }, e => { trovando = false; watch = 0; permesso = e.code === 1 ? "denied" : permesso; pos = e.code === 1 ? null : pos; if (e.code !== 1) permesso = "errore"; aggiorna(); }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 25000 });
@@ -109,6 +136,7 @@ const Mappa = (() => {
       const blob = await (await (await caches.open(CACHE)).match(url(CFG.file[0]))).blob();
       const sorgente = { getKey: () => "londra", getBytes: async (o, l) => ({ data: await blob.slice(o, o + l).arrayBuffer() }) };
       const proto = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", proto.tile); proto.add(new pmtiles.PMTiles(sorgente));
+      await caricaAcqua();
       const stile = await (await fetch("mappa/stile.json")).json(); stile.glyphs = dir() + "mappa/fonts/{fontstack}/{range}.pbf";
       map = new maplibregl.Map({ container: box, style: stile, center: [-0.1276, 51.5072], zoom: 12, minZoom: 9.5, maxZoom: 18.5, maxBounds: [[BB[0] - 0.08, BB[1] - 0.06], [BB[2] + 0.08, BB[3] + 0.06]], dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true }, fadeDuration: 0 });
       map.touchZoomRotate.disableRotation(); map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -120,9 +148,12 @@ const Mappa = (() => {
         map.addLayer({ id: "me-prec", type: "fill", source: "me", filter: ["==", ["get", "t"], "precisione"], paint: { "fill-color": "#1a73e8", "fill-opacity": .15 } });
         map.addLayer({ id: "me-bordo", type: "circle", source: "me", filter: ["==", ["get", "t"], "punto"], paint: { "circle-radius": 11, "circle-color": "#fff" } });
         map.addLayer({ id: "me", type: "circle", source: "me", filter: ["==", ["get", "t"], "punto"], paint: { "circle-radius": 7.5, "circle-color": "#1a73e8" } });
+        map.addSource("acqua", { type: "geojson", data: { type: "FeatureCollection", features: (ACQ || []).map(q => ({ type: "Feature", properties: { n: q[3], f: q[2] }, geometry: { type: "Point", coordinates: [q[1], q[0]] } })) } });
+        map.addLayer({ id: "acqua", type: "circle", source: "acqua", minzoom: 12.5, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.5, 4, 16, 8], "circle-color": ["case", [">=", ["%", ["floor", ["/", ["get", "f"], 4]], 2], 1], "#9aa7b4", "#1fa2e6"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+        caricaMetro().then(disegnaMetro).catch(() => {});
         disegnaMe(); segnaposti(); if (piani[scelto]) disegnaRotta(piani[scelto]);
       });
-      map.on("click", e => { destMappa = { nome: "Punto scelto sulla mappa", ll: [e.lngLat.lat, e.lngLat.lng] }; a = "mappa"; disegnaDest(); render(); monta(); });
+      map.on("click", e => { const ls = ["metro-staz", "acqua"].filter(l => map.getLayer(l)), fa = ls.length ? map.queryRenderedFeatures(e.point, { layers: ls })[0] : null; destMappa = fa ? { nome: fa.layer.id === "metro-staz" ? "Stazione " + fa.properties.n : "Fontanella d'acqua" + (fa.properties.n ? ", " + fa.properties.n : ""), ll: [fa.geometry.coordinates[1], fa.geometry.coordinates[0]] } : { nome: "Punto scelto sulla mappa", ll: [e.lngLat.lat, e.lngLat.lng] }; a = "mappa"; disegnaDest(); render(); monta(); });
     })();
     try { await caricandoMappa; } catch (e) { caricandoMappa = null; st = { fase: "errore", errore: "Mappa non avviata: " + e.message }; aggiorna(); }
   }
@@ -145,6 +176,37 @@ const Mappa = (() => {
     if (st.fase === "pronta") { if (!map) iniziaMappa().then(() => { if (map) { map.resize(); segnaposti(); disegnaDest(); } }); else { map.resize(); segnaposti(); disegnaDest(); } }
     aggiorna();
   }
+
+  /* ---------- metro: linee e stazioni sulla mappa, stazione vicina, tratte del giorno ---------- */
+  const lineeStaz = () => { if (!LS) { LS = MET.s.map(() => new Set()); MET.e.forEach(e => { LS[e[0]].add(e[2]); LS[e[1]].add(e[2]); }); } return LS; };
+  const nomiLinee = i => [...lineeStaz()[i]].map(l => MET.l[l][1]).join(", ");
+  const vicineMetro = (rif, n) => MET.s.map((s, i) => ({ s, i, d: hav(rif[0], rif[1], s[1], s[2]) })).sort((x, y) => x.d - y.d).slice(0, n);
+  function disegnaMetro() {
+    if (!map || !MET || map.getSource("metro-l")) return;
+    const at = lineeAttive();
+    map.addSource("metro-l", { type: "geojson", data: { type: "FeatureCollection", features: MET.e.map(e => ({ type: "Feature", properties: { c: at && at[e[2]] ? MET.l[e[2]][2] : (at ? MET.l[e[2]][2] : "#7d8794"), on: !!(at && at[e[2]]) }, geometry: { type: "LineString", coordinates: [[MET.s[e[0]][2], MET.s[e[0]][1]], [MET.s[e[1]][2], MET.s[e[1]][1]]] } })) } });
+    map.addSource("metro-s", { type: "geojson", data: { type: "FeatureCollection", features: MET.s.map(s => ({ type: "Feature", properties: { n: s[0] }, geometry: { type: "Point", coordinates: [s[2], s[1]] } })) } });
+    map.addLayer({ id: "metro-linee", type: "line", source: "metro-l", paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4], "line-opacity": ["case", ["get", "on"], 0.9, 0.35], "line-dasharray": [1, 0] } }, map.getLayer("acqua") ? "acqua" : undefined);
+    map.addLayer({ id: "metro-staz", type: "circle", source: "metro-s", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 16, 7], "circle-color": "#fff", "circle-stroke-color": "#12304f", "circle-stroke-width": 1.5 } }, map.getLayer("acqua") ? "acqua" : undefined);
+  }
+  function metroVicineHtml() {
+    if (!MET) return "";
+    const inL = pos && dentro(BB, pos.lat, pos.lon), rif = inL ? [pos.lat, pos.lon] : TRIP.alloggio.ll;
+    const intro = inL ? "Stazioni più vicine a te:" : pos ? "Sei fuori dall'area di Londra: stazioni vicine all'alloggio." : "Stazioni vicine all'alloggio. Con «Usa la mia posizione» vedi quelle vicine a te.";
+    return `<div class="desc" role="status">${esc(intro)}</div><ul class="corse">${vicineMetro(rif, 3).map(x => `<li class="corsa"><div class="c-top"><b class="c-ora">${esc(x.s[0])}</b><span class="c-da">${km(x.d)}, circa ${aMinuti(x.d)} min a piedi</span></div><div class="desc">${esc(nomiLinee(x.i))}</div><div class="riga"><button class="btn pri" data-az="m_metro" data-v="${x.i}">Portami lì<span class="vh"> alla stazione ${esc(x.s[0])}</span></button></div></li>`).join("")}</ul>`;
+  }
+  function aggiornaMetro() { document.querySelectorAll("#metro-vicine").forEach(e => { e.innerHTML = metroVicineHtml(); }); }
+  /* scheda «Metro offline» per un giorno; solo = indici delle tappe da mostrare (modalità Ora) */
+  function metroHtml(d, gi, solo) {
+    if (!MET) { caricaMetro().then(() => { if (!metroVisto) { metroVisto = true; render(); } }).catch(() => {}); return ""; }
+    const nota = d.iso === "2026-12-25" ? "Il 25 dicembre la metro non circola: le stazioni sono sulla mappa, ma si va a piedi o in taxi." : d.iso === "2026-12-26" ? "Il 26 dicembre la metro ha orario ridotto e la Elizabeth line è ferma." : "";
+    const tratte = d.tappe.map((t, k) => ({ t, k })).filter(x => x.t.ll && x.t.mezzo === "transit" && (!solo || solo.includes(x.k)));
+    return `<div class="scheda metro-card"><div class="nome">Metro offline<span class="et">linee e stazioni</span></div>${nota ? `<div class="desc">${esc(nota)}</div>` : ""}
+      <div id="metro-vicine">${metroVicineHtml()}</div>
+      ${tratte.length ? `<div class="desc">Tratte in metro di oggi:</div><ul class="corse">${tratte.map(x => `<li class="corsa"><div class="c-top"><b class="c-ora">${esc((x.t.ora || "").replace("~", ""))}</b><span class="c-da">${esc(x.t.nome)}</span></div><div class="riga"><button class="btn pri" data-az="m_tratta" data-v="${gi}:${x.k}">Percorso in metro<span class="vh"> per ${esc(x.t.nome)}</span></button></div></li>`).join("")}</ul>` : ""}
+      <div class="riga">${watch ? `<button class="btn" data-az="m_pos_off">Smetti di seguirmi</button>` : `<button class="btn" data-az="m_pos">Usa la mia posizione</button>`}<button class="btn" data-az="m_metro_mappa">Mappa delle linee</button></div></div>`;
+  }
+  const vaiMappa = () => { tab = "viaggio"; vsub = "mappa"; msg = ""; scrollTo(0, 0); render(); };
 
   /* ---------- percorso a piedi ---------- */
   const FATT = [0.95, 1.0, 1.05, 1.15, 1.1], VEL = 1.25;
@@ -345,7 +407,7 @@ const Mappa = (() => {
       if (p.errore) return `<div class="scheda"><div class="nome">${esc(p.titolo)}</div><div class="desc">${esc(p.errore)}</div></div>`;
       return `<div class="scheda${i === scelto ? " acceso" : ""}"><div class="nome">${esc(p.titolo)}: ${minuti(p.sec)}${p.tipo === "metro" ? ` (${km(p.m)} a piedi)` : `, ${km(p.m)}`}${p.consigliato ? `<span class="et">Consigliato</span>` : ""}</div>
         <ol class="passi">${p.passi.map(x => `<li${x.colore ? ` style="--lin:${x.colore}"` : ""}>${esc(x.testo)}</li>`).join("")}</ol>${p.fine ? `<div class="desc">${esc(p.fine)}</div>` : ""}${p.nota ? `<div class="desc piccolo">${esc(p.nota)}</div>` : ""}
-        <div class="riga"><button class="btn${i === scelto ? "" : " pri"}" data-az="m_mostra" data-v="${i}">${i === scelto ? "Sulla mappa" : "Mostra sulla mappa"}</button></div></div>`;
+        <div class="riga"><button class="btn${i === scelto ? "" : " pri"}" data-az="m_mostra" data-v="${i}">${i === scelto ? "Sulla mappa" : "Mostra sulla mappa"}</button>${da === "gps" && i === scelto ? `<button class="btn" data-az="m_ricalcola">Ricalcola da qui</button>` : ""}</div></div>`;
     }).join("");
   }
   function vista() {
@@ -356,18 +418,24 @@ const Mappa = (() => {
       <div class="scheda" id="mappa-pos">${cartaPosizione()}</div>
       ${pronta ? `<div class="chips" role="group" aria-label="Tappe del giorno sulla mappa">${giorni}</div>` : ""}
       <div id="mappa-segnaposto" class="mappa-segnaposto${pronta ? "" : " vuoto"}">${pronta ? "" : `<div class="desc">La mappa comparirà qui dopo il download.</div>`}</div>
-      ${pronta ? `<p class="mute piccolo">Tocca un numero o un punto della mappa per sceglierlo come meta. © OpenStreetMap contributors, Protomaps.</p>
+      ${pronta ? `<p class="mute piccolo">Tocca un numero, una stazione, una fontanella o un punto della mappa per sceglierlo come meta. Linee della metro: colori TfL, tratteggiate quando non sono in servizio. © OpenStreetMap contributors, Protomaps.</p>` : `<p class="mute piccolo">Senza scaricare la mappa i percorsi funzionano lo stesso, con la rete pedonale e la metro già salvate nell'app.</p>`}
       <form class="f scheda" data-form="m_percorso" id="mappa-form"><div class="nome">Percorso</div>
         <label class="mute" for="m-da">Partenza</label><select id="m-da" data-chg="m_da">${opzioni(da, true)}</select>
         <label class="mute" for="m-a">Meta</label><select id="m-a" data-chg="m_a"><option value="">Scegli la meta</option>${opzioni(a, false)}</select>
         <label class="c" style="min-height:46px"><input type="checkbox" data-chg="m_pass" data-v="x"${passeggino ? " checked" : ""}><span><b>Evita le scale</b><br><small class="mute">Per il passeggino di Ludovica. Cammino più lento.</small></span></label>
         ${oggi === "2026-12-25" ? `<div class="mute piccolo">Il 25 dicembre metro, treni e bus non circolano: il percorso è solo a piedi.</div>` : oggi === "2026-12-26" ? `<div class="mute piccolo">Il 26 dicembre la metro ha orario ridotto e la Elizabeth line è ferma.</div>` : ""}
         <div class="riga"><button class="btn pri" type="submit">Calcola il percorso</button></div></form>
-      ${risultati()}` : ""}`;
+      ${risultati()}`;
   }
   Object.assign(azioni, {
     m_scarica() { scarica(); }, m_annulla() { if (ctrl) ctrl.abort(); }, m_elimina() { elimina(); },
     m_pos() { seguiPosizione(); }, m_pos_off() { fermaPosizione(); },
+    m_acqua(v) { const q = ACQ && ACQ[+v]; if (!q) return; destMappa = { nome: "Fontanella d'acqua" + (q[3] ? ", " + q[3] : ""), ll: [q[0], q[1]] }; a = "mappa"; da = pos && dentro(BB, pos.lat, pos.lon) ? "gps" : "casa"; tab = "viaggio"; vsub = "mappa"; msg = ""; scrollTo(0, 0); render(); calcola(); },
+    m_acqua_mappa() { tab = "viaggio"; vsub = "mappa"; msg = ""; scrollTo(0, 0); render(); },
+    m_metro(v) { const q = MET && MET.s[+v]; if (!q) return; destMappa = { nome: "Stazione " + q[0], ll: [q[1], q[2]] }; a = "mappa"; da = pos && dentro(BB, pos.lat, pos.lon) ? "gps" : "casa"; vaiMappa(); calcola(); },
+    m_metro_mappa() { vaiMappa(); },
+    m_tratta(v) { const [gi, k] = String(v).split(":").map(Number), d = TRIP.giorni[gi]; if (!d || !d.tappe[k]) return; let p = -1; for (let j = k - 1; j >= 0; j--) if (d.tappe[j].ll) { p = j; break; } da = p < 0 ? "casa" : `${gi}-${p}`; a = `${gi}-${k}`; giornoM = gi; vaiMappa(); calcola(); },
+    m_ricalcola() { if (pos && dentro(BB, pos.lat, pos.lon)) da = "gps"; calcola(); },
     m_giorno(v) { giornoM = +v; render(); monta(); },
     m_da(v) { da = v; }, m_a(v) { a = v; disegnaDest(); }, m_pass(_, el) { passeggino = el.checked; },
     m_mostra(v) { scelto = +v; render(); monta(); if (map) disegnaRotta(piani[scelto]); }
@@ -375,5 +443,5 @@ const Mappa = (() => {
   Object.assign(moduli, { m_percorso() { calcola(); } });
   /* percorso a piedi tra due punti [lat, lon], usato anche dal percorso in volo */
   const rottaPiedi = (p1, p2) => rotta(p1, p2, { vel: VEL, passeggino: false });
-  return { vista, monta, avvio, rottaPiedi, pronta: () => st.fase === "pronta", stato: () => st.fase };
+  return { vista, monta, avvio, rottaPiedi, acquaHtml, metroHtml, caricaAcqua, pronta: () => st.fase === "pronta", stato: () => st.fase };
 })();
