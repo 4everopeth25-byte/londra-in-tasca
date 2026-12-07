@@ -180,7 +180,7 @@ progress{width:100%;height:12px;accent-color:var(--blu);margin:6px 0}
 .dock button[aria-current="page"]{color:var(--ink);font-weight:700}
 .dock button[aria-current="page"] svg{transform:translateY(-2px) scale(1.12)}
 .dock button:active{transform:scale(.94)}
-.dock .ind{position:absolute;top:5px;left:5px;width:calc((100% - 10px) / 5);height:56px;pointer-events:none;transition:transform .42s var(--molla)}
+.dock .ind{position:absolute;top:5px;left:5px;width:calc((100% - 10px) / 6);height:56px;pointer-events:none;transition:transform .42s var(--molla)}
 .dock .ind::after{content:"";display:block;height:100%;margin:0 3px;background:var(--burro);border:var(--filo);border-radius:22px;box-shadow:var(--ombra-s)}
 .badge{position:absolute;top:2px;left:calc(50% + 4px);min-width:22px;height:22px;border-radius:11px;background:var(--allerta);color:#fff;border:2px solid var(--ink);font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
 

@@ -8,6 +8,152 @@ const TRIP = {
   /* mappa offline: dati scaricati una volta sola dal telefono (nomi con la data della versione); area coperta O,S,E,N; area in cui l'app considera di «essere a Londra» */
   mappa: { url: "https://4everopeth25-byte.github.io/londra-in-tasca-dati/", file: [{ nome: "londra-20261121.pmtiles", byte: 34735695 }, { nome: "pedonale-20261123.bin.gz", byte: 3855055 }], bbox: [-0.25, 51.46, 0.02, 51.57], londra: [-0.6, 51.2, 0.4, 51.75] },
   /* idee approvate da NON mettere nell'itinerario: scelta dell'utente, restano approvate nel database. Parte del titolo, senza accenti e minuscolo. Valore: "tutti" (mai) oppure elenco di indici dei giorni (0 = 23/12). */
+  natale: [
+    {
+      "c": "fare",
+      "n": "London Museum a Smithfield",
+      "g": 1,
+      "t": "Giorno 24",
+      "d": "Il nuovo museo della città, aperto a fine novembre: la carrozza del Lord Mayor e oggetti di storia londinese. Orari del 24 da verificare [S].",
+      "q": "London Museum, West Smithfield, London EC1A 9PS",
+      "f": "Londonist"
+    },
+    {
+      "c": "fare",
+      "n": "Mostra «Renoir and Love»",
+      "g": 4,
+      "t": "Giorno 27",
+      "d": "Quaranta dipinti parigini di Renoir alla National Gallery, fino al 31/01/2027. Si abbina alla visita già prenotata alle 10:15: da verificare se serve un biglietto a parte [S].",
+      "q": "National Gallery, Trafalgar Square, London WC2N 5DN",
+      "f": "Londonist"
+    },
+    {
+      "c": "fare",
+      "n": "Gingerbread City",
+      "g": 2,
+      "t": "Giorno 25",
+      "d": "Mini città di pan di zenzero vicino a Covent Garden, con ponti e un trenino, fino al 3 gennaio. Serve prenotare; il 25 potrebbe essere chiusa [S].",
+      "q": "Gingerbread City, Covent Garden, London",
+      "f": "Londonist"
+    },
+    {
+      "c": "fare",
+      "n": "Winter Light, Southbank Centre",
+      "g": 2,
+      "t": "Giorno 25",
+      "d": "Installazioni di luce gratuite, senza prenotazione. Si abbina alla passeggiata di Southbank delle 17:00. Orari del 25 da verificare [S].",
+      "q": "Southbank Centre, Belvedere Road, London SE1 8XX",
+      "f": "Londonist"
+    },
+    {
+      "c": "fare",
+      "n": "Pista di pattinaggio di Somerset House",
+      "g": 3,
+      "t": "Giorno 26",
+      "d": "Pista nel cortile illuminato, aperta nel periodo natalizio. Si può unire alla sosta delle 19:20 sullo Strand, ma serve prenotare e verificare gli orari del 26 [S].",
+      "q": "Somerset House, Strand, London WC2R 1LA",
+      "f": "Londonist"
+    },
+    {
+      "c": "fare",
+      "n": "Battello da Westminster Pier",
+      "g": 2,
+      "t": "Giorno 25",
+      "d": "Crociera sul Tamigi in partenza da Westminster Pier, a due passi dal Big Ben. Il servizio del 25 è tutto da verificare [S].",
+      "q": "Westminster Pier, London SW1A 2JH",
+      "f": "Londonist"
+    },
+    {
+      "c": "fare",
+      "n": "Panto e spettacoli di Natale",
+      "g": null,
+      "t": "Da scegliere",
+      "d": "Londra tra Natale e Capodanno ha The Snowman, lo Schiaccianoci e molti panto. Alcuni sono solo per adulti e non vanno bene per Ludovica. Nessuno è nell'itinerario: serve scegliere un giorno e prenotare.",
+      "q": "The Snowman Christmas show London",
+      "f": "Londonist"
+    },
+    {
+      "c": "pub",
+      "n": "Churchill Arms, Kensington",
+      "g": null,
+      "t": "Alternativa",
+      "d": "Pub famoso per le decorazioni natalizie e floreali. Era già stato indicato come alternativa per la bambina: se ammette i bambini e se è aperto il 26 è da verificare [S].",
+      "q": "Churchill Arms, 119 Kensington Church Street, London W8 7LN",
+      "f": "Londonist"
+    },
+    {
+      "c": "pub",
+      "n": "Miracle on Russell Street",
+      "g": 2,
+      "t": "Giorno 25",
+      "d": "Bar natalizio a tema vicino a Covent Garden. È per adulti: non adatto a Ludovica. Apertura del 25 da verificare [S].",
+      "q": "Miracle on Russell Street, Covent Garden, London",
+      "f": "Londonist"
+    },
+    {
+      "c": "pub",
+      "n": "The George e lo Strand",
+      "g": 3,
+      "t": "Giorno 26",
+      "d": "Il pub della cena del 26. Sullo Strand le luminarie di Natale hanno una storia lunga, raccontata da Londonist: vale una passeggiata prima delle 21:00.",
+      "q": "The George, 213 Strand, London WC2R 1AP",
+      "f": "Londonist"
+    },
+    {
+      "c": "storia",
+      "n": "Albero di Trafalgar Square",
+      "g": 2,
+      "t": "Giorno 25",
+      "d": "L'abete è un dono annuale della Norvegia. È già sul percorso del 25 mattina.",
+      "q": "Trafalgar Square, London",
+      "f": "Londonist"
+    },
+    {
+      "c": "storia",
+      "n": "Passeggiate di Pepys e Dickens",
+      "g": 2,
+      "t": "Giorno 25",
+      "d": "Londonist segnala due visite a piedi il 25 con partenza da Trafalgar Square, sulle tracce di Samuel Pepys e di Charles Dickens. Orari e prenotazione non letti: da verificare [S].",
+      "q": "Trafalgar Square, London",
+      "f": "Londonist"
+    },
+    {
+      "c": "storia",
+      "n": "Peter Pan Cup nella Serpentine",
+      "g": null,
+      "t": "Hyde Park",
+      "d": "Nuotata di Natale dei temerari nel lago di Hyde Park. Non è sul percorso: si vede solo se si passa da lì [S].",
+      "q": "The Serpentine, Hyde Park, London",
+      "f": "Londonist"
+    },
+    {
+      "c": "storia",
+      "n": "Agatha Christie, British Library",
+      "g": null,
+      "t": "King's Cross",
+      "d": "Mostra vicino all'alloggio. Non adatta alla bambina e non sul percorso [S].",
+      "q": "British Library, 96 Euston Road, London NW1 2DB",
+      "f": "Londonist"
+    },
+    {
+      "c": "natale",
+      "n": "Luminarie di Oxford Street",
+      "g": 3,
+      "t": "Giorno 26",
+      "d": "Le luci di Natale della via, con le decorazioni a tema Harry Potter segnalate da Londonist. Si vedono passando dal negozio.",
+      "q": "Oxford Street, London W1",
+      "f": "Londonist"
+    },
+    {
+      "c": "natale",
+      "n": "St Katharine Docks",
+      "g": 1,
+      "t": "Giorno 24",
+      "d": "Il porticciolo accanto alla Tower, con le luci sull'acqua. È sul percorso del 24 pomeriggio.",
+      "q": "St Katharine Docks, London E1W 1LA",
+      "f": "Londonist"
+    }
+  ],
   ideeEscluse: { "absurd city": "tutti", "video instagrammabile": "tutti", "avora": "tutti" },
   sintesiVoli: "Andata mer 23/12 alle 19:10 a Stansted, ritorno dom 27/12 alle 20:55 da Luton",
   gruppoDefault: ["Francesco", "Sara", "Rosa", "Giuliano"],

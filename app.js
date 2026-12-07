@@ -9,7 +9,7 @@ const gbp = n => "£" + num(n), eur = n => "€" + num(n);
 const vivi = a => a.filter(x => !x.del);
 const riduci = matchMedia("(prefers-reduced-motion: reduce)");
 const tic = ms => { try { if (navigator.vibrate) navigator.vibrate(ms || 10); } catch { /* non disponibile */ } };
-const ORD_TAB = ["oggi", "viaggio", "idee", "spese", "altro"];
+const ORD_TAB = ["oggi", "viaggio", "natale", "idee", "spese", "altro"];
 const calmo = () => document.documentElement.classList.contains("calmo");
 /* transizione tra schermate: View Transitions con direzione, ripiego in CSS dove non esistono */
 let vtId = 0, vtTimer = 0;
@@ -46,6 +46,7 @@ const ICONE = {
   chev: '<path d="m9 5 7 7-7 7"/>',
   key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"/>',
   audio: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'
 };
 const ic = (n, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONE[n]}</svg>`;
@@ -431,6 +432,14 @@ function vistaApprovate() {
       <div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl([i.indirizzo || `${i.titolo}, London`], "walking")}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(i.titolo)}, si apre in una nuova scheda</span></a>${d.gi != null ? `<button class="btn" data-az="apriGiorno" data-v="${d.gi}">Apri il giorno<span class="vh"> di ${esc(i.titolo)}</span></button>` : ""}</div></article>`;
   }).join("");
 }
+const NAT_CAT = [["fare", "Cose da fare"], ["pub", "Pub"], ["storia", "Storia"], ["natale", "Particolarità natalizie"]];
+function vistaNatale() {
+  const L = TRIP.natale || [];
+  return `<h1 class="vt">Natale a Londra</h1><p class="mute">Proposte tratte da Londonist, non ancora nell'itinerario. Gli orari del 24-26 sono da verificare, dove c'è [S]. Il tasto «Apri il giorno» mostra la tappa a cui si collegano.</p>` + NAT_CAT.map(([k, tit]) => {
+    const r = L.filter(x => x.c === k); if (!r.length) return "";
+    return `<h2 class="vt2">${tit}</h2>` + r.map(x => `<article class="scheda"><div class="nome">${esc(x.n)}<span class="et">${esc(x.t)}</span></div><div class="desc">${esc(x.d)}</div><div class="riga"><a class="map" target="_blank" rel="noopener" href="${mapsUrl([x.q], "walking")}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(x.n)}, si apre in una nuova scheda</span></a>${x.g != null ? `<button class="btn" data-az="natGiorno" data-v="${x.g}">Apri il giorno<span class="vh"> di ${esc(x.n)}</span></button>` : ""}</div></article>`).join("");
+  }).join("");
+}
 function vistaViaggio() {
   const seg = [["itin", "Itinerario"], ["spost", "Spostamenti"], ["prenot", "Prenotazioni"], ["appr", "Idee approvate"], ["mappa", "Mappa"]].map(([v, l]) => `<button class="chip" data-az="vsub" data-v="${v}" aria-pressed="${vsub === v}">${l}</button>`).join("");
   const chips = `<div class="chips" role="group" aria-label="Sezione del viaggio">${seg}</div>`;
@@ -714,9 +723,9 @@ function saluti() {
 }
 
 /* ---------- barra, rendering, focus ---------- */
-const DOCK = [["oggi", "Oggi", "home"], ["viaggio", "Viaggio", "compass"], ["idee", "Idee", "bulb"], ["spese", "Spese", "wallet"], ["altro", "Altro", "grid"]];
+const DOCK = [["oggi", "Oggi", "home"], ["viaggio", "Viaggio", "compass"], ["natale", "Natale", "star"], ["idee", "Idee", "bulb"], ["spese", "Spese", "wallet"], ["altro", "Altro", "grid"]];
 $("#dock").innerHTML = '<i class="ind" aria-hidden="true"></i>' + DOCK.map(([id, l, i]) => `<button data-az="tab" data-v="${id}" data-t="${id}">${ic(i, 22)}<span>${l}</span>${id === "idee" ? `<b id="badge-idee" class="badge" hidden aria-hidden="true"></b>` : ""}</button>`).join("");
-const viste = { oggi: vistaOggi, viaggio: vistaViaggio, idee: vistaIdee, spese: vistaSpese, altro: vistaAltro };
+const viste = { oggi: vistaOggi, viaggio: vistaViaggio, natale: vistaNatale, idee: vistaIdee, spese: vistaSpese, altro: vistaAltro };
 const di = t => { const r = $("#annuncio"); if (!r) return; r.textContent = ""; setTimeout(() => { r.textContent = t; }, 60); };
 let annunciato = "";
 const annunciaGiorno = () => di(`${TRIP.giorni[g].data}: ${TRIP.giorni[g].titolo}`);
@@ -891,6 +900,7 @@ const azioni = {
     if (t === "viaggio" && s) vsub = s;
     azioni.tab(t);
   },
+  natGiorno(v) { vt(() => { tab = "viaggio"; g = +v; vsub = "itin"; msg = ""; scrollTo(0, 0); render(); cascata(); }, 1); },
   apriGiorno(v) { vt(() => { g = +v; vsub = "itin"; msg = ""; render(); cascata(); }, 1); },
   vsub(v) { const ord = ["itin", "spost", "prenot", "appr", "mappa"], dir = ord.indexOf(v) >= ord.indexOf(vsub) ? 1 : -1; vt(() => { vsub = v; msg = ""; render(); cascata(); }, dir); },
   giorno(v) { const dir = +v >= g ? 1 : -1; vt(() => { g = +v; render(); annunciaGiorno(); }, dir); },

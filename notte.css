@@ -285,3 +285,4 @@ html.vetro .toast{background:var(--vt-bg),rgba(16,36,58,.78);-webkit-backdrop-fi
 .idea-app.st-in,.idea-app.st-gia{border-left:4px solid #7fd3a9}
 .idea-app.st-esclusa{opacity:.72;border-left:4px dashed #f0a6a6}
 .idea-app.st-no{border-left:4px dashed var(--ambra)}
+.vt2{font-family:Fraunces,Georgia,serif;font-size:1.15rem;margin:22px 4px 8px;color:var(--ambra)}
