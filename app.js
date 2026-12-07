@@ -469,6 +469,7 @@ function vistaItinerario(chips) {
     ${t.desc ? `<div class="desc">${esc(t.desc)}</div>` : ""}
     <div class="riga">${t.costo ? `<span class="pill">${esc(t.costo)}</span>` : ""}${t.q ? `<a class="map" target="_blank" rel="noopener" href="${mapsUrl([qt(t)], d.mezzo)}">${ic("pin", 18)}Mappa<span class="vh"> di ${esc(t.nome)}, si apre in una nuova scheda</span></a>` : ""}${come}</div>
     ${vicinoHtml(t)}
+    ${typeof Mod !== "undefined" ? Mod.pulsante(g, t) : ""}
     <details class="nota-t"${nt ? " open" : ""}><summary>${nt ? "Nota personale" : "Aggiungi nota"}</summary>
     <textarea rows="2" maxlength="500" data-chg="nota" data-v="${nk}" aria-label="Nota personale per ${esc(t.nome)}" placeholder="Solo sul tuo telefono">${esc(nt)}</textarea></details></div></li>`;
   }).join("");
@@ -487,7 +488,7 @@ function vistaItinerario(chips) {
     ${d.pianoB ? `<details class="scheda nuova"><summary>Piano B se piove</summary><div class="desc">${esc(d.pianoB)}</div></details>` : ""}
     ${percorso ? `<p><a class="map pri" target="_blank" rel="noopener" href="${percorso}">${ic("compass", 18)}Percorso del giorno su Google Maps<span class="vh">, si apre in una nuova scheda</span></a></p>` : ""}
     <div class="riga"><button class="btn" data-az="ics" data-v="giorno">${ic("cal", 18)}Aggiungi il giorno al calendario</button><button class="btn" data-az="ics" data-v="tutto">Tutto il viaggio e le scadenze</button></div>
-    ${pub}${d.nota ? `<div class="scheda"><div class="desc">${esc(d.nota)}</div></div>` : ""}`;
+    ${pub}${d.nota ? `<div class="scheda"><div class="desc">${esc(d.nota)}</div></div>` : ""}${typeof Mod !== "undefined" ? Mod.barraGiorno(g) : ""}`;
 }
 function casella(id, t, d, tag) {
   return `<label class="c${S.fatti[id] ? " fatto" : ""}"><input type="checkbox" data-chg="fatto" data-v="${id}"${S.fatti[id] ? " checked" : ""}><span><b>${esc(t)}</b>${tag ? ` <span class="pill">${esc(tag)}</span>` : ""}${d ? `<br><small class="mute">${esc(d)}</small>` : ""}</span></label>`;
