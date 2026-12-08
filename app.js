@@ -404,7 +404,7 @@ function vistaOra() {
     ${nx ? `<div class="scheda tratt"><div class="nome">Poi: ${esc(nx.nome)}</div><div class="desc">${esc(tra)} ${esc(brevi(nx).slice(0, 120))}</div><div class="riga">${come(t.q ? t : prec, nx)}${taxiHtml(nx)}</div></div>` : `<div class="scheda tratt"><div class="desc">Ultima tappa del giorno.</div></div>`}
     ${bannerPioggia(d)}${cartaMeteo(d)}${typeof Mappa !== "undefined" ? Mappa.metroHtml(d, gi, [i, i + 1]) : ""}
     <div class="riga ora-nav"><button class="btn" data-az="oraNav" data-v="-1">Indietro</button><button class="btn pri" data-az="oraNav" data-v="1">Fatto, avanti</button>${oraIdx != null && st ? `<button class="btn" data-az="oraNav" data-v="0">Torna all'orario</button>` : ""}</div>
-    <div class="riga"><button class="btn" data-az="vai" data-v="altro:acqua">Acqua gratis vicino</button><button class="btn" data-az="oraOff">Esci dalla modalità Ora</button></div>`;
+    <div class="riga"><button class="btn" data-az="vai" data-v="altro:acqua">Acqua gratis vicino</button><button class="btn" data-az="vai" data-v="altro:wc">WC vicino</button><button class="btn" data-az="oraOff">Esci dalla modalità Ora</button></div>`;
 }
 function vistaOggi() {
   if (oraModo()) return vistaOra();
@@ -437,6 +437,9 @@ function vistaOggi() {
     <h2 class="h-sez">In borsa</h2>
     <div class="elenco">
       ${voce("pin", "Mappa e percorsi offline", typeof Mappa !== "undefined" && Mappa.pronta() ? "Pronta sul telefono, funziona senza rete" : "Da scaricare con il Wi-Fi prima di partire", "", "viaggio:mappa")}
+      ${voce("pin", "Acqua del rubinetto, refill", "Fontanelle vicine a te, anche senza rete", "", "altro:acqua")}
+      ${voce("pin", "Metro e fermate", "Tragitto con tutte le fermate, linea e direzione", "", "altro:metro")}
+      ${voce("pin", "Bagni pubblici", "Quelli più vicini, con il percorso a piedi", "", "altro:wc")}
       ${voce("plane", "Voli e prenotazioni", esc(TRIP.sintesiVoli), "", "viaggio:prenot")}
       ${voce("bag", "Valigia", vs && vs.tot ? `${esc(S.valP)}: ${vs.fatte} su ${vs.tot}` : "Scegli chi sei per la tua lista", "", "altro:valigia")}
       ${voce("key", "Frasi utili in inglese", "Taxi, ristoranti, metro e indirizzi da mostrare", "", "altro:frasi")}
@@ -652,12 +655,14 @@ function vistaSpese() {
 
 /* altro */
 function vistaAltro() {
-  const seg = [["valigia", "Valigia"], ["cambio", "Cambio"], ["frasi", "Frasi"], ["acqua", "Acqua"], ["sistema", "Sistema"]]
+  const seg = [["valigia", "Valigia"], ["cambio", "Cambio"], ["frasi", "Frasi"], ["acqua", "Acqua"], ["wc", "WC"], ["metro", "Metro"], ["sistema", "Sistema"]]
     .map(([v, l]) => `<button class="chip" data-az="sub" data-v="${v}" aria-pressed="${sub === v}">${l}</button>`).join("");
-  const corpo = { valigia: vistaValigia, cambio: vistaCambio, frasi: vistaFrasi, acqua: vistaAcqua, sistema: vistaSistema }[sub]();
-  return `<h1 class="vt">${{ valigia: "Valigia", cambio: "Cambio", frasi: "Frasi utili", acqua: "Acqua gratis", sistema: "Sistema" }[sub]}</h1>${avviso()}<div class="chips avvolgi" role="group" aria-label="Sezione di Altro">${seg}</div><div class="pila">${corpo}</div>`;
+  const corpo = { valigia: vistaValigia, cambio: vistaCambio, frasi: vistaFrasi, acqua: vistaAcqua, wc: vistaWc, metro: vistaMetroP, sistema: vistaSistema }[sub]();
+  return `<h1 class="vt">${{ valigia: "Valigia", cambio: "Cambio", frasi: "Frasi utili", acqua: "Acqua gratis", wc: "WC pubblici", metro: "Metro", sistema: "Sistema" }[sub]}</h1>${avviso()}<div class="chips avvolgi" role="group" aria-label="Sezione di Altro">${seg}</div><div class="pila">${corpo}</div>`;
 }
 const URL_ACQUA = "https://londonforcheap.co.uk/tools/london-water-refill-finder/";
+function vistaMetroP() { return typeof Mappa !== "undefined" ? Mappa.metroPagina() : ""; }
+function vistaWc() { return typeof Mappa !== "undefined" ? Mappa.wcHtml() : ""; }
 function vistaAcqua() {
   const l = (u, t) => `<a class="map" target="_blank" rel="noopener" href="${u}">${ic("pin", 18)}${t}<span class="vh">, si apre in una nuova scheda</span></a>`;
   return `${typeof Mappa !== "undefined" ? Mappa.acquaHtml() : ""}<div class="scheda"><div class="nome">Dove trovare l'acqua del rubinetto gratis</div><div class="desc">L'acqua del rubinetto a Londra si beve. Porta una borraccia e riempila: costa zero e a Natale quasi tutto è chiuso.</div></div>

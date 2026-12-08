@@ -322,3 +322,18 @@ html .mdlg,html.vetro .mdlg{background:#10203a !important;-webkit-backdrop-filte
 .scheda.pioggia{border-left:4px solid #6fb3ff}
 .scheda.pioggia.on{border-left-color:var(--ambra)}
 .scheda.ora-entra{margin-top:8px}
+/* pagina Metro: tratti con fermate una per una */
+.mt-tratto{border-left:6px solid var(--lin,#888)}
+.mt-testa{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:8px}
+.mt-linea{font-weight:700;padding:2px 10px;border-radius:999px;background:var(--lin,#888);color:#fff;text-shadow:0 0 2px rgba(0,0,0,.6)}
+.mt-dir,.mt-n{font-size:.88em;opacity:.9}
+.mt-fermate{list-style:none;margin:0;padding:0 0 0 22px;position:relative}
+.mt-fermate::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--lin,#888)}
+.mt-fermate li{position:relative;padding:5px 0;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.mt-fermate li::before{content:"";position:absolute;left:-19px;top:11px;width:10px;height:10px;border-radius:50%;background:#0B1626;border:2px solid var(--lin,#888)}
+.mt-fermate li.cap::before{width:14px;height:14px;left:-21px;top:9px;background:#fff;border:3px solid var(--lin,#888)}
+.mt-fermate li.cap b{font-size:1.05em}
+.mt-fermate li:not(.cap) b{font-weight:500}
+.mt-fermate small{font-size:.8em;opacity:.8}.mt-fermate small.alt{flex-basis:100%}
+.mt-cambio{margin:2px 0;padding:8px 12px;border-radius:12px;border:1px dashed currentColor;font-size:.9em;opacity:.9}
+.mt-fermate::before{box-shadow:0 0 0 1px rgba(255,255,255,.55)}.mt-linea{box-shadow:0 0 0 1px rgba(255,255,255,.5)}
