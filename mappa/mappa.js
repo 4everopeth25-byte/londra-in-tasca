@@ -242,6 +242,84 @@ const Mappa = (() => {
     for (let k = 0; k < 80; k++) { const n = [...vic(cur)].filter(y => y !== prec); if (n.length === 0) return MET.s[cur][0]; if (n.length > 1) return ""; prec = cur; cur = n[0]; }
     return "";
   }
+  /* ---------- schema della metro in SVG: funziona offline, si sposta e si ingrandisce, si tocca per scegliere le stazioni ---------- */
+  let SCH = null, mtView = null, mtLinea = null;
+  const schema = () => {
+    if (SCH) return SCH;
+    const lat0 = 51.5, kx = Math.cos(lat0 * Math.PI / 180); let mnLo = 9, mxLa = -9, mxX = 0;
+    MET.s.forEach(s => { if (s[2] < mnLo) mnLo = s[2]; if (s[1] > mxLa) mxLa = s[1]; });
+    MET.s.forEach(s => { const x = (s[2] - mnLo) * kx; if (x > mxX) mxX = x; });
+    const sc = 1000 / mxX, pt = MET.s.map(s => [(s[2] - mnLo) * kx * sc, (mxLa - s[1]) * sc]);
+    let mxY = 0; pt.forEach(p => { if (p[1] > mxY) mxY = p[1]; });
+    SCH = { pt, H: mxY, off: (1250 - mxY) / 2, mnLo, mxLa, sc, kx }; return SCH;
+  };
+  const schemaY = () => schema().off;
+  function schemaVista() {
+    const S = schema();
+    if (!mtView) { const c = mt.da != null ? S.pt[mt.da] : stazVicina(TRIP.alloggio.ll, 5000) >= 0 ? S.pt[stazVicina(TRIP.alloggio.ll, 5000)] : [500, 300]; mtView = { x: c[0] - 130, y: c[1] + S.off - 162, w: 260 }; }
+    return mtView;
+  }
+  const zClasse = w => (1000 / w >= 4.5 ? "z3" : 1000 / w >= 2.2 ? "z2" : "z1");
+  function schemaHtml(leg, attive) {
+    const S = schema(), v = schemaVista(), oy = S.off, nl = MET.l.length;
+    const inRotta = new Set(), eRotta = new Set();
+    if (leg && leg.tratti) leg.tratti.forEach(tr => tr.stazioni.forEach((si, k) => { inRotta.add(si); if (k) eRotta.add(tr.l + ":" + Math.min(si, tr.stazioni[k - 1]) + ":" + Math.max(si, tr.stazioni[k - 1])); }));
+    const dim = leg && leg.tratti ? 0.18 : mtLinea != null ? 0.14 : 1;
+    const colore = li => (/^#0{3}(0{3})?$/.test(li[2]) ? "#6b7280" : li[2]);
+    const casing = MET.e.filter(e => eRotta.has(e[2] + ":" + Math.min(e[0], e[1]) + ":" + Math.max(e[0], e[1]))).map(e => { const a = S.pt[e[0]], b = S.pt[e[1]]; return `<line x1="${a[0].toFixed(1)}" y1="${(a[1] + oy).toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${(b[1] + oy).toFixed(1)}" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`; });
+    const arcs = MET.e.map(e => {
+      const a = S.pt[e[0]], b = S.pt[e[1]], li = MET.l[e[2]], on = !!(attive && attive[e[2]]), inR = eRotta.has(e[2] + ":" + Math.min(e[0], e[1]) + ":" + Math.max(e[0], e[1]));
+      const op = leg && leg.tratti ? (inR ? 1 : dim) : mtLinea != null ? (mtLinea === e[2] ? 1 : dim) : (on ? 1 : 0.3);
+      return `<line x1="${a[0].toFixed(1)}" y1="${(a[1] + oy).toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${(b[1] + oy).toFixed(1)}" stroke="${colore(li)}" stroke-width="${inR ? 5 : li[3] === "tube" ? 3.8 : 2.8}" stroke-linecap="round" opacity="${op}"${!on ? ` stroke-dasharray="3 3"` : ""}/>`;
+    });
+    const st = MET.s.map((s, i) => {
+      const p = S.pt[i], n = lineeStaz()[i].size, sel = i === mt.da || i === mt.a, r = sel ? 6.5 : n > 1 ? 4.6 : 3.2, inR = inRotta.has(i);
+      const op = leg && leg.tratti ? (inR ? 1 : dim) : 1;
+      return `<circle cx="${p[0].toFixed(1)}" cy="${(p[1] + oy).toFixed(1)}" r="${r}" fill="${i === mt.da ? "#2ea44f" : i === mt.a ? "#e5484d" : "#fff"}" stroke="#12304f" stroke-width="${sel ? 2 : 1}" opacity="${op}"/>`;
+    });
+    const nomi = MET.s.map((s, i) => {
+      const p = S.pt[i], n = lineeStaz()[i].size, sel = i === mt.da || i === mt.a, inR = inRotta.has(i);
+      const cl = sel ? "sel" : inR ? "rot" : n > 1 ? "ch" : "";
+      return `<text x="${(p[0] + 5).toFixed(1)}" y="${(p[1] + oy + 2.6).toFixed(1)}" class="n ${cl}">${esc(s[0])}</text>`;
+    });
+    let extra = "";
+    const al = TRIP.alloggio.ll, proj = (la, lo) => [(lo - S.mnLo) * S.kx * S.sc, (S.mxLa - la) * S.sc + oy];
+    const pa = proj(al[0], al[1]); extra += `<g class="casa"><rect x="${(pa[0] - 4).toFixed(1)}" y="${(pa[1] - 4).toFixed(1)}" width="8" height="8" rx="2" fill="#f2a516" stroke="#fff" stroke-width="1.2"/><text x="${(pa[0] + 7).toFixed(1)}" y="${(pa[1] + 3).toFixed(1)}" class="n ch">Alloggio</text></g>`;
+    if (pos && dentro(BB, pos.lat, pos.lon)) { const pg = proj(pos.lat, pos.lon); extra += `<circle cx="${pg[0].toFixed(1)}" cy="${pg[1].toFixed(1)}" r="5" fill="#1a73e8" stroke="#fff" stroke-width="2"/>`; }
+    const leggenda = MET.l.map((l, i) => `<button type="button" class="mt-pill${mtLinea === i ? " on" : ""}${!attive || !attive[i] ? " off" : ""}" style="--lin:${colore(l)}" data-az="m_mt_linea" data-v="${i}" aria-pressed="${mtLinea === i}">${esc(l[1])}</button>`).join("");
+    const sel = (i, lab) => i != null ? `<span class="mt-sel"><b>${lab}</b> ${esc(MET.s[i][0])}</span>` : `<span class="mt-sel vuota"><b>${lab}</b> tocca una stazione</span>`;
+    return `<div class="scheda mt-schema"><div class="nome">Mappa della metro<span class="et">offline</span></div>
+      <div class="desc">Trascina per spostarti, pizzica o usa + e − per ingrandire. Tocca una stazione: la prima è la partenza, la seconda l'arrivo, la terza riparte da capo. I nomi compaiono ingrandendo. Quadrato giallo: alloggio${pos && dentro(BB, pos.lat, pos.lon) ? ", punto blu: tu" : ""}.</div>
+      <div class="mt-scelte">${sel(mt.da, "Da")}${sel(mt.a, "A")}</div>
+      <div class="mt-cornice"><svg class="mt-svg ${zClasse(v.w)}" id="mt-svg" viewBox="${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${(v.w * 1.25).toFixed(1)}" role="img" aria-label="Schema della metro di Londra, ingrandibile e toccabile"><g>${casing.join("")}${arcs.join("")}</g><g>${st.join("")}</g><g class="nomi">${nomi.join("")}</g>${extra}</svg>
+        <div class="mt-zoom"><button type="button" class="btn" data-az="m_mt_zoom" data-v="in" aria-label="Ingrandisci">+</button><button type="button" class="btn" data-az="m_mt_zoom" data-v="out" aria-label="Riduci">−</button><button type="button" class="btn" data-az="m_mt_zoom" data-v="casa" aria-label="Torna all'alloggio">Casa</button></div></div>
+      <div class="mt-legenda" role="group" aria-label="Linee: tocca per evidenziarne una">${leggenda}</div></div>`;
+  }
+  /* gesti sullo schema: un dito sposta, due dita ingrandiscono, un tocco seleziona la stazione più vicina */
+  (function gestiSchema() {
+    const pts = new Map(); let mosso = 0, ultimaDist = 0;
+    const el = () => document.getElementById("mt-svg");
+    const applica = () => { const s = el(); if (!s || !mtView) return; s.setAttribute("viewBox", `${mtView.x.toFixed(1)} ${mtView.y.toFixed(1)} ${mtView.w.toFixed(1)} ${(mtView.w * 1.25).toFixed(1)}`); s.setAttribute("class", "mt-svg " + zClasse(mtView.w)); };
+    const zoomA = (f, cx, cy) => { const w = Math.min(1100, Math.max(40, mtView.w * f)), k = w / mtView.w; mtView = { x: cx - (cx - mtView.x) * k, y: cy - (cy - mtView.y) * k, w }; applica(); };
+    const aSvg = (s, px, py) => { const r = s.getBoundingClientRect(); return [mtView.x + (px - r.left) / r.width * mtView.w, mtView.y + (py - r.top) / r.height * (mtView.w * 1.25)]; };
+    document.addEventListener("pointerdown", e => { const s = e.target.closest && e.target.closest("#mt-svg"); if (!s) return; pts.set(e.pointerId, [e.clientX, e.clientY]); mosso = 0; ultimaDist = 0; try { s.setPointerCapture(e.pointerId); } catch { /* ok */ } });
+    document.addEventListener("pointermove", e => {
+      const s = el(); if (!s || !pts.has(e.pointerId) || !mtView) return; const prec = pts.get(e.pointerId), r = s.getBoundingClientRect(); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { const dx = e.clientX - prec[0], dy = e.clientY - prec[1]; mosso += Math.abs(dx) + Math.abs(dy); mtView.x -= dx / r.width * mtView.w; mtView.y -= dy / r.height * (mtView.w * 1.25); applica(); }
+      else if (pts.size === 2) { const [p, q] = [...pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); mosso += 20; if (ultimaDist) { const c = aSvg(s, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); zoomA(ultimaDist / d, c[0], c[1]); } ultimaDist = d; }
+    });
+    const fine = e => {
+      const s = el(); if (!pts.has(e.pointerId)) return; const era = pts.size; pts.delete(e.pointerId); ultimaDist = 0;
+      if (!s || era !== 1 || mosso > 8 || e.type === "pointercancel") return;
+      const c = aSvg(s, e.clientX, e.clientY), S = schema(), r = s.getBoundingClientRect(), tol = 16 / r.width * mtView.w; let b = -1, bd = Infinity;
+      S.pt.forEach((p, i) => { const d = Math.hypot(p[0] - c[0], p[1] + S.off - c[1]); if (d < bd) { bd = d; b = i; } });
+      if (b >= 0 && bd <= tol) { if (mt.da == null || (mt.da != null && mt.a != null)) mt = { da: b, a: null, iso: mt.iso }; else if (b !== mt.da) mt.a = b; const y = scrollY; render(); scrollTo(0, y); }
+    };
+    document.addEventListener("pointerup", fine); document.addEventListener("pointercancel", fine);
+    document.addEventListener("wheel", e => { const s = e.target.closest && e.target.closest("#mt-svg"); if (!s || !mtView) return; e.preventDefault(); const c = aSvg(s, e.clientX, e.clientY); zoomA(e.deltaY > 0 ? 1.2 : 1 / 1.2, c[0], c[1]); }, { passive: false });
+    azioni.m_mt_zoom = v => { if (!mtView) return; const c = [mtView.x + mtView.w / 2, mtView.y + mtView.w * 0.625]; if (v === "casa") { const i = stazVicina(TRIP.alloggio.ll, 5000), p = i >= 0 ? schema().pt[i] : [500, 300]; mtView = { x: p[0] - 130, y: p[1] + schemaY() - 162, w: 260 }; applica(); } else zoomA(v === "in" ? 1 / 1.5 : 1.5, c[0], c[1]); };
+    azioni.m_mt_linea = v => { mtLinea = mtLinea === +v ? null : +v; const y = scrollY; render(); scrollTo(0, y); };
+  })();
   function metroPagina() {
     if (!MET) { caricaMetro().then(() => render()).catch(() => {}); return `<div class="scheda"><div class="desc" role="status">Carico la metro…</div></div>`; }
     const inL = pos && dentro(BB, pos.lat, pos.lon), rif = inL ? [pos.lat, pos.lon] : TRIP.alloggio.ll;
@@ -249,12 +327,13 @@ const Mappa = (() => {
     if (mt.da == null) mt.da = vicine[0];
     const opt = (sel, vuota) => `${vuota ? `<option value="">Scegli la stazione</option>` : ""}<optgroup label="${inL ? "Vicine a te" : "Vicine all'alloggio"}">${vicine.map(i => `<option value="${i}"${sel === i ? " selected" : ""}>${esc(MET.s[i][0])}</option>`).join("")}</optgroup><optgroup label="Nei tuoi itinerari">${[...tap].map(([i, n]) => `<option value="${i}"${sel === i ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup><optgroup label="Tutte, in ordine alfabetico">${MET.s.map((s, i) => [s[0], i]).sort((x, y) => x[0].localeCompare(y[0])).map(([n, i]) => `<option value="${i}"${sel === i ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>`;
     const attive = lineeAttive(mt.iso || oggiIso());
-    let ris = "";
+    let ris = "", legS = null;
     if (mt.a != null && mt.a !== "" && mt.da != null) {
       if (mt.da === mt.a) ris = `<div class="msg avv" role="alert">Partenza e arrivo sono la stessa stazione.</div>`;
       else if (!attive) ris = `<div class="msg avv" role="alert">Il 25 dicembre la metro non circola: niente corse.</div>`;
       else {
         const leg = legMetro(dijkstraMetro(mt.da, attive), mt.a);
+        legS = leg;
         if (!leg || !leg.tratti.length) ris = `<div class="msg avv" role="alert">Nessun collegamento trovato con le linee in servizio${mt.iso === "2026-12-26" ? " (il 26 la Elizabeth line è ferma)" : ""}.</div>`;
         else {
           const tot = leg.tratti.reduce((n, t) => n + t.stazioni.length - 1, 0);
@@ -270,7 +349,7 @@ const Mappa = (() => {
         }
       }
     } else ris = `<div class="desc">Scegli le due stazioni: ti mostro la linea, la direzione e tutte le fermate una per una.</div>`;
-    return `<div class="scheda"><div class="nome">Il tuo tragitto in metro</div>${mt.iso ? `<div class="desc">Calcolato per il ${esc(mt.iso.slice(8))}/12. <button class="btn" data-az="m_mt_reset">Ripristina</button></div>` : ""}
+    return schemaHtml(legS, attive) + `<div class="scheda"><div class="nome">Il tuo tragitto in metro</div>${mt.iso ? `<div class="desc">Calcolato per il ${esc(mt.iso.slice(8))}/12. <button class="btn" data-az="m_mt_reset">Ripristina</button></div>` : ""}
       <label class="mute" for="mt-da">Da</label><select id="mt-da" data-chg="m_mt_da">${opt(mt.da, false)}</select>
       <label class="mute" for="mt-a">A</label><select id="mt-a" data-chg="m_mt_a">${opt(mt.a, true)}</select>
       <div class="riga"><button class="btn" data-az="m_mt_inverti">Inverti</button>${watch ? "" : `<button class="btn" data-az="m_pos">Usa la mia posizione</button>`}</div></div>

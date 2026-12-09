@@ -236,7 +236,7 @@ function collocaIdee(lista) {
 }
 const CATSCELTA = { ristoranti: "dove mangiare", locali: "quale locale", esperienze: "quale esperienza", attrazioni: "quale attrazione", musei: "quale museo", shopping: "dove fare shopping", parchi: "quale parco", altro: "quale idea" };
 /* piano B con la pioggia: se la previsione dà pioggia e l'utente conferma (S.pb[iso] = "si"), le tappe cambiano secondo d.pioggia in dati.js */
-const piove = m => !!m && (m.p >= 60 || [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(m.c));
+const piove = m => !!m && !m.tip && (m.p >= 60 || [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(m.c));
 function applicaPioggia(d, gi) {
   const p = d.pioggia; if (!p || S.pb[d.iso] !== "si") return d.base.slice();
   const ch = t => t.o || t.nome;
@@ -247,7 +247,7 @@ function applicaPioggia(d, gi) {
   return r;
 }
 function bannerPioggia(d) {
-  const m = meteo.g[d.iso], st = S.pb[d.iso]; if (!m || !d.pianoB) return "";
+  const m = meteo.g[d.iso], st = S.pb[d.iso]; if (!m || m.tip || !d.pianoB) return "";
   const pv = piove(m), p = d.pioggia;
   if (st === "si") return `<div class="scheda pioggia on"><div class="nome">Piano B attivo<span class="et">Pioggia</span></div><div class="desc">${pv ? `Prevista pioggia, ${m.p}%.` : `Ora la previsione è asciutta, ${m.p}%.`} L'itinerario di questo giorno è quello per la pioggia: le tappe cambiate sono segnate.</div><div class="riga"><button class="btn" data-az="pb" data-v="${d.iso}|no">Torna al piano normale</button></div></div>`;
   if (!pv) return "";
@@ -311,13 +311,32 @@ const METEO_CH = "lit-meteo";
 let meteo = (() => { const m = leggi(METEO_CH); return m && typeof m === "object" && m.g && typeof m.g === "object" ? m : { ts: 0, g: {} }; })();
 const codiceMeteo = c => (c === 0 ? "sereno" : c <= 2 ? "poco nuvoloso" : c === 3 ? "coperto" : c <= 48 ? "nebbia" : c <= 57 ? "pioviggine" : c <= 67 ? "pioggia" : c <= 77 ? "neve" : c <= 82 ? "rovesci" : c <= 86 ? "rovesci di neve" : "temporale");
 async function caricaMeteo() {
-  if (!navigator.onLine || Date.now() - meteo.ts < 3 * 3600e3) return;
-  const a = TRIP.giorni[0].iso, b = TRIP.giorni[TRIP.giorni.length - 1].iso, lim = oggiIso(new Date(Date.now() + 15 * 864e5)), fine = lim < b ? lim : b;
-  if (a > fine) return;
+  if (!navigator.onLine) return;
+  const tutti = TRIP.giorni.map(d => d.iso), lim = oggiIso(new Date(Date.now() + 15 * 864e5)), manca = tutti.some(x => !meteo.g[x]);
+  if (Date.now() - meteo.ts < 3 * 3600e3 && !manca) return;
+  const prev = tutti.filter(x => x <= lim), dopo = tutti.filter(x => x > lim), g = { ...meteo.g };
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FLondon&start_date=${a}&end_date=${fine}`, { cache: "no-store" });
-    const j = await r.json(), dd = j && j.daily; if (!dd || !Array.isArray(dd.time)) throw new Error("risposta non valida");
-    const g = {}; dd.time.forEach((t, i) => { if (Number.isFinite(dd.temperature_2m_max[i]) && Number.isFinite(dd.temperature_2m_min[i])) g[t] = { c: dd.weather_code[i], min: Math.round(dd.temperature_2m_min[i]), max: Math.round(dd.temperature_2m_max[i]), p: Math.round(dd.precipitation_probability_max[i] || 0) }; });
+    if (prev.length) {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FLondon&start_date=${prev[0]}&end_date=${prev[prev.length - 1]}`, { cache: "no-store" });
+      const j = await r.json(), dd = j && j.daily; if (!dd || !Array.isArray(dd.time)) throw new Error("risposta non valida");
+      dd.time.forEach((t, i) => { if (Number.isFinite(dd.temperature_2m_max[i]) && Number.isFinite(dd.temperature_2m_min[i])) g[t] = { c: dd.weather_code[i], min: Math.round(dd.temperature_2m_min[i]), max: Math.round(dd.temperature_2m_max[i]), p: Math.round(dd.precipitation_probability_max[i] || 0) }; });
+    }
+    if (dopo.length) {
+      /* oltre i 16 giorni non c'è previsione: media degli stessi giorni negli ultimi tre anni (archivio Open-Meteo), segnata come «tipico» */
+      const anni = [1, 2, 3].map(k => new Date().getFullYear() - k), ris = [];
+      for (const an of anni) {
+        try {
+          const r = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FLondon&start_date=${an}${dopo[0].slice(4)}&end_date=${an}${dopo[dopo.length - 1].slice(4)}`, { cache: "no-store" });
+          const j = await r.json(); if (j && j.daily && Array.isArray(j.daily.time)) ris.push(j.daily);
+        } catch { /* un anno in meno */ }
+      }
+      dopo.forEach((iso, i) => {
+        const v = ris.map(d => ({ c: d.weather_code[i], lo: d.temperature_2m_min[i], hi: d.temperature_2m_max[i], pr: d.precipitation_sum[i] })).filter(x => Number.isFinite(x.hi) && Number.isFinite(x.lo));
+        if (!v.length || g[iso]) return;
+        const med = k => v.reduce((n, x) => n + x[k], 0) / v.length, piogge = v.filter(x => x.pr >= 1).length, quota = piogge / v.length;
+        g[iso] = { c: quota >= .5 ? (med("pr") >= 3 ? 63 : 61) : Math.min(3, Math.max(0, Math.round(med("c")))), min: Math.round(med("lo")), max: Math.round(med("hi")), p: Math.round(quota * 100), tip: true };
+      });
+    }
     meteo = { ts: Date.now(), g }; try { localStorage.setItem(METEO_CH, JSON.stringify(meteo)); } catch { /* ok */ }
     if ((tab === "viaggio" && vsub === "itin" || tab === "oggi") && libero()) render();
   } catch { /* resta l'ultimo salvato */ }
@@ -325,8 +344,8 @@ async function caricaMeteo() {
 const libero = () => { const a = document.activeElement; return !a || !a.closest || !a.closest("form,textarea,input,select"); };
 function cartaMeteo(d) {
   const m = meteo.g[d.iso], l = luceGiorno(d.iso), da = dataBreve(oggiIso(new Date(new Date(d.iso + "T12:00:00").getTime() - 15 * 864e5)));
-  const testo = m ? `${codiceMeteo(m.c)[0].toUpperCase() + codiceMeteo(m.c).slice(1)}, da ${m.min} a ${m.max} °C, probabilità di pioggia ${m.p}%.${m.p >= 40 ? " Porta l'ombrello." : ""}` : `Previsioni disponibili ${/^(8|11)\b/.test(da) ? "dall'" : "dal "}${da}, con la rete attiva.`;
-  return `<div class="scheda meteo"><div class="nome">Meteo e luce</div><div class="desc">${esc(testo)}</div>${l ? `<div class="desc">Alba ${hhmm(l[0])}, tramonto ${hhmm(l[1])}.</div>` : ""}${m && meteo.ts ? `<div class="desc piccolo">Aggiornato ${esc(new Date(meteo.ts).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}.</div>` : ""}</div>`;
+  const testo = m ? `${m.tip ? "Tipico per questi giorni: " : ""}${m.tip ? codiceMeteo(m.c) : codiceMeteo(m.c)[0].toUpperCase() + codiceMeteo(m.c).slice(1)}, da ${m.min} a ${m.max} °C, probabilità di pioggia ${m.p}%.${m.tip ? " Non è ancora una previsione." : m.p >= 40 ? " Porta l'ombrello." : ""}` : `Previsioni disponibili ${/^(8|11)\b/.test(da) ? "dall'" : "dal "}${da}, con la rete attiva.`;
+  return `<div class="scheda meteo"><div class="nome">Meteo e luce${m && m.tip ? `<span class="et">tipico</span>` : ""}</div><div class="desc">${esc(testo)}</div><div class="riga"><button class="btn pri" data-az="meteo_anim" data-v="${d.iso}">Mostra il tempo animato</button></div>${l ? `<div class="desc">Alba ${hhmm(l[0])}, tramonto ${hhmm(l[1])}.</div>` : ""}${m && meteo.ts ? `<div class="desc piccolo">Aggiornato ${esc(new Date(meteo.ts).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}.</div>` : ""}</div>`;
 }
 
 /* ---------- promemoria con scadenza ---------- */
@@ -583,7 +602,7 @@ function vistaPrenot() {
   const r = S.riserv || {};
   return `${biglietto("VCE", "STN", "Venezia Marco Polo", "Londra Stansted", "Andata, Ryanair FR 793", "Mercoledì 23/12, partenza 19:10, arrivo 20:25. Atterra a Stansted, non a Luton. Carta d'imbarco solo sull'app.", r.voli && r.voli.andata)}
     ${biglietto("LTN", "VCE", "Londra Luton", "Venezia Marco Polo", "Ritorno, Ryanair FR 761", "Domenica 27/12, partenza 20:55, arrivo 00:05 del 28/12. Carta d'imbarco solo sull'app.", r.voli && r.voli.ritorno)}
-    <div class="scheda"><div class="nome">Cena della vigilia da Idalia</div><div class="desc">Pillar Hall, 5 Olympia Way, London W14 0EY. Giovedì 24/12 alle 20:15, tavolo per 5, tolleranza di 15 minuti.</div>
+    <div class="scheda"><div class="nome">Pranzo di Natale da Idalia</div><div class="desc">Pillar Hall, 5 Olympia Way, London W14 0EY. Venerdì 25/12 alle 13:15, tavolo per 5, tolleranza di 15 minuti. Prenotazione spostata dal 24 sera: da riconfermare con il locale. Menu di Natale 95 £ a persona.</div>
       ${r.idalia ? `<div class="riga" style="justify-content:space-between"><span class="codice">N. ${esc(r.idalia.conferma)}</span><button class="btn" data-az="copia" data-v="${esc(r.idalia.conferma)}">${ic("copy", 18)}Copia<span class="vh"> il numero OpenTable</span></button></div><div class="mute piccolo">Nome registrato: ${esc(r.idalia.nome)}</div>` : `<div class="mute piccolo" style="margin-top:8px">Conferma nel file riservato.</div>`}
       <div class="riga"><button class="btn" data-az="mostra" data-v="idalia">Mostra al tassista</button><a class="map" target="_blank" rel="noopener" href="${mapsUrl(["Idalia, Pillar Hall, 5 Olympia Way, London W14 0EY"], "transit")}">${ic("pin", 18)}Mappa<span class="vh">, si apre in una nuova scheda</span></a></div></div>
     <div class="scheda"><div class="nome">27 dicembre: tre prenotazioni</div>
@@ -983,6 +1002,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { const t = 
 /* ---------- azioni ---------- */
 const trova = (k, id) => S[k].find(x => x.id === id && !x.del);
 const azioni = {
+  meteo_anim(v) { if (typeof Meteo !== "undefined") Meteo.apri(v); },
   async pushOn() { try { await Push.attiva(); dire("Notifiche attivate su questo telefono."); } catch (e) { dire(e.message || "Non riuscito", "avv"); } statoPush(); },
   async pushOff() { try { await Push.disattiva(); dire("Notifiche spente."); } catch (e) { dire(e.message || "Non riuscito", "avv"); } statoPush(); },
   tab(v) { const dir = ORD_TAB.indexOf(v) >= ORD_TAB.indexOf(tab) ? 1 : -1; vt(() => { tab = v; msg = ""; edit = null; scrollTo(0, 0); render(); focaTitolo(); cascata(); }, dir); },

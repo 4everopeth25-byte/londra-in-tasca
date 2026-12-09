@@ -337,3 +337,30 @@ html .mdlg,html.vetro .mdlg{background:#10203a !important;-webkit-backdrop-filte
 .mt-fermate small{font-size:.8em;opacity:.8}.mt-fermate small.alt{flex-basis:100%}
 .mt-cambio{margin:2px 0;padding:8px 12px;border-radius:12px;border:1px dashed currentColor;font-size:.9em;opacity:.9}
 .mt-fermate::before{box-shadow:0 0 0 1px rgba(255,255,255,.55)}.mt-linea{box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+
+/* schema della metro (SVG offline) */
+.mt-cornice{position:relative;border-radius:16px;overflow:hidden;background:#0b1626;border:1px solid rgba(255,255,255,.14)}
+.mt-svg{display:block;width:100%;aspect-ratio:4/5;max-height:72vh;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mt-svg .n{display:none;font-size:7px;fill:#eaf0f8;paint-order:stroke;stroke:#0b1626;stroke-width:2.2px;stroke-linejoin:round;pointer-events:none}
+.mt-svg.z2 .n.ch,.mt-svg.z3 .n.ch,.mt-svg.z3 .n,.mt-svg .n.sel,.mt-svg .n.rot{display:block}
+.mt-svg .n.ch{font-weight:700;font-size:7.5px}.mt-svg .n.sel,.mt-svg .n.rot{font-weight:700;font-size:8.5px;fill:#ffe9b8}
+.mt-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+.mt-zoom .btn{min-width:44px;min-height:44px;padding:0 10px;font-weight:700}
+.mt-scelte{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}
+.mt-sel b{display:inline-block;min-width:1.6em;padding:1px 8px;border-radius:999px;background:#2ea44f;color:#fff;margin-right:6px}
+.mt-sel:nth-child(2) b{background:#e5484d}.mt-sel.vuota{opacity:.75}
+.mt-legenda{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mt-pill{font:inherit;font-size:.82em;border:2px solid var(--lin);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;min-height:36px}
+.mt-pill.on{background:var(--lin);color:#fff;text-shadow:0 0 3px rgba(0,0,0,.6)}.mt-pill.off{opacity:.55;border-style:dashed}
+
+/* meteo animato */
+.meteo-dlg{padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0b1626;color:#fff;overflow:hidden}
+.meteo-dlg::backdrop{background:#000}
+.meteo-dlg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mt-pannello{position:absolute;left:0;right:0;top:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px;background:linear-gradient(#0008,#0000);text-shadow:0 1px 6px rgba(0,0,0,.55)}
+.mt-data{font-size:.95em;opacity:.9}.mt-grande{font-size:4.2rem;line-height:1;font-weight:700;font-family:var(--serif,inherit)}.mt-grande small{font-size:1.5rem;opacity:.75;margin-left:10px}
+.mt-cond{font-size:1.3rem;margin-top:2px}.mt-riga{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:.95em}
+.mt-nota{margin-top:8px;font-size:.82em;opacity:.9;max-width:34em}
+.mt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.meteo-dlg .mt-pill{--lin:#fff;color:#fff;background:#0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.meteo-dlg .mt-pill.on{background:#fff;color:#0b1626;text-shadow:none}
+.mt-chiudi{position:absolute;right:14px;bottom:max(16px,env(safe-area-inset-bottom));min-height:48px;min-width:96px}
